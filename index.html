@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161515">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bíblia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Bíblia</title>
+<style>
+:root{--bg:#161515;--bg2:#222020;--bg3:#2c2a2a;--tx:#e8e6e3;--tx2:#9a9694;--ac:#8ab4f8;--ln:#343232;--fs:20px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.view{flex:1;display:none;flex-direction:column;min-height:0}
+.view.on{display:flex}
+/* barra superior */
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) 14px 8px;background:var(--bg)}
+.chip{background:var(--bg3);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;letter-spacing:.2px}
+.chip.ref{display:flex;gap:6px;align-items:center}
+.sp{flex:1}
+.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--tx)}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* leitura */
+#read{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 22px 150px}
+.page{max-width:680px;margin:0 auto;font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:var(--fs);line-height:1.72}
+.page h1{font-size:1.05em;margin:.2em 0 .7em;font-weight:700;letter-spacing:.2px}
+.page p{margin:0}
+.v sup{font-family:-apple-system,sans-serif;font-size:.6em;color:var(--tx2);margin:0 .22em 0 .1em;vertical-align:.45em;font-weight:600}
+.v.hl{background:rgba(138,180,248,.22);border-radius:3px;transition:background .6s}
+.foot{margin:34px auto 0;max-width:680px;text-align:center;font:11px/1.5 -apple-system,sans-serif;color:#6d6a68}
+.fab{position:fixed;bottom:calc(86px + var(--sab));width:42px;height:42px;border-radius:50%;background:rgba(44,42,42,.92);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.45);z-index:5}
+.fab svg{width:18px;height:18px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#prev{left:14px}#next{right:14px}
+/* abas */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));display:flex;gap:2px;background:rgba(44,42,42,.96);border-radius:26px;padding:6px 8px;box-shadow:0 4px 16px rgba(0,0,0,.5);z-index:6}
+.tab{width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:18px;font-size:10.5px;color:var(--tx2)}
+.tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--tx);background:rgba(255,255,255,.08)}
+/* folhas */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none}
+.ov.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;top:calc(40px + var(--sat));background:var(--bg2);border-radius:16px 16px 0 0;z-index:21;display:none;flex-direction:column;max-width:720px;margin:0 auto}
+.sheet.on{display:flex}
+.sh{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.sh h2{margin:0;font-size:15px;flex:1;text-align:center}
+.sh .ib{background:var(--bg3)}
+.sb{flex:1;overflow-y:auto;padding:4px 16px calc(24px + var(--sab))}
+.grp{font-size:12px;color:var(--tx2);margin:16px 2px 6px;text-transform:uppercase;letter-spacing:.6px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 6px;border-bottom:1px solid var(--ln);font-size:15px}
+.row small{display:block;color:var(--tx2);font-size:12px;margin-top:2px}
+.row .go{margin-left:auto;color:var(--tx2);font-size:12px;display:flex;gap:10px;align-items:center}
+.badge{min-width:42px;height:34px;border-radius:6px;background:var(--bg3);display:grid;place-items:center;font-size:10.5px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding-top:8px}
+.grid button{background:var(--bg3);border-radius:10px;padding:14px 0;font-size:16px}
+.grid button.cur{background:var(--ac);color:#111;font-weight:700}
+.inp{width:100%;background:var(--bg3);border-radius:12px;padding:12px 14px;font-size:16px;color:var(--tx);border:0;outline:0}
+.msg{color:var(--tx2);font-size:14px;padding:18px 4px;line-height:1.5}
+.btn{background:var(--bg3);border-radius:10px;padding:9px 14px;font-size:13px}
+.btn.p{background:var(--ac);color:#111;font-weight:600}
+.res{padding:11px 4px;border-bottom:1px solid var(--ln);font-size:14.5px;line-height:1.45;width:100%;text-align:left;display:block}
+.res b{font-size:12.5px;color:var(--ac);display:block;margin-bottom:2px}
+mark{background:rgba(138,180,248,.28);color:inherit;border-radius:2px}
+/* outras abas */
+.pad{padding:calc(24px + var(--sat)) 20px 140px;overflow-y:auto}
+.pad h1{font-size:22px;margin:0 0 14px}
+.rg{display:flex;align-items:center;gap:12px;margin:12px 0}
+input[type=range]{flex:1;accent-color:var(--ac)}
+#spin{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:none;place-items:center;font-size:14px;color:var(--tx)}
+#spin.on{display:grid}
+#spin div{background:var(--bg2);padding:18px 22px;border-radius:12px}
+@media (min-width:820px){.fab{bottom:30px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="view on" id="v-bible">
+    <div class="top">
+      <button class="chip ref" id="bRef"></button>
+      <button class="chip" id="bVer"></button>
+      <span class="sp"></span>
+      <button class="ib" id="bSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    </div>
+    <div id="read"><div class="page" id="page"></div><div class="foot" id="foot"></div></div>
+    <button class="fab" id="prev" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="fab" id="next" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+  <section class="view" id="v-planos"><div class="pad"><h1>Planos</h1><p class="msg">Planos de leitura com check diário, histórico e progresso chegam na v3.</p></div></section>
+  <section class="view" id="v-voce"><div class="pad">
+    <h1>Ajustes</h1>
+    <div class="grp">Tamanho do texto</div>
+    <div class="rg"><span style="font-size:13px">A</span><input type="range" id="fs" min="16" max="30" step="1"><span style="font-size:22px">A</span></div>
+    <div class="grp">Versões baixadas</div>
+    <div id="vlist"></div>
+    <p class="msg" id="appver"></p>
+  </div></section>
+</div>
+
+<div class="tabs" id="tabs">
+  <button class="tab on" data-t="bible"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/></svg>Bíblia</button>
+  <button class="tab" data-t="planos"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Planos</button>
+  <button class="tab" data-t="voce"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Você</button>
+</div>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="shRef"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shRefT">Livros</h2><span style="width:34px"></span></div><div class="sb" id="shRefB"></div></div>
+<div class="sheet" id="shVer"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Versões</h2><span style="width:34px"></span></div><div class="sb" id="shVerB"></div></div>
+<div class="sheet" id="shSea"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Buscar</h2><span style="width:34px"></span></div><div class="sb"><input class="inp" id="q" placeholder="Jo 3:16  ou  palavras" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="qr"></div></div></div>
+<div id="spin"><div id="spinT">Baixando...</div></div>
+
+<script>
+const VER='v1';
+const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
+const VERS=[
+ {id:'nvi',ab:'NVI',nm:'Nova Versão Internacional',nt:'Edição do repositório (texto mais antigo que a NVI atual)'},
+ {id:'arc',ab:'ARC',nm:'Almeida Revista e Corrigida'},
+ {id:'acf',ab:'ACF',nm:'Almeida Corrigida Fiel'},
+ {id:'aa',ab:'AA',nm:'Almeida Revisada Imprensa Bíblica'},
+ {id:'kja',ab:'KJ',nm:'King James',nt:'Rotulada "Fiel" no repositório; o texto parece a Atualizada. Confira'}
+];
+const BOOKS=[["gn","Gênesis",50],["ex","Êxodo",40],["lv","Levítico",27],["nm","Números",36],["dt","Deuteronômio",34],["js","Josué",24],["jud","Juízes",21],["rt","Rute",4],["1sm","1 Samuel",31],["2sm","2 Samuel",24],["1kgs","1 Reis",22],["2kgs","2 Reis",25],["1ch","1 Crônicas",29],["2ch","2 Crônicas",36],["ezr","Esdras",10],["ne","Neemias",13],["et","Ester",10],["job","Jó",42],["ps","Salmos",150],["prv","Provérbios",31],["ec","Eclesiastes",12],["so","Cânticos",8],["is","Isaías",66],["jr","Jeremias",52],["lm","Lamentações",5],["ez","Ezequiel",48],["dn","Daniel",12],["ho","Oséias",14],["jl","Joel",3],["am","Amós",9],["ob","Obadias",1],["jn","Jonas",4],["mi","Miquéias",7],["na","Naum",3],["hk","Habacuque",3],["zp","Sofonias",3],["hg","Ageu",2],["zc","Zacarias",14],["ml","Malaquias",4],["mt","Mateus",28],["mk","Marcos",16],["lk","Lucas",24],["jo","João",21],["act","Atos",28],["rm","Romanos",16],["1co","1 Coríntios",16],["2co","2 Coríntios",13],["gl","Gálatas",6],["eph","Efésios",6],["ph","Filipenses",4],["cl","Colossenses",4],["1ts","1 Tessalonicenses",5],["2ts","2 Tessalonicenses",3],["1tm","1 Timóteo",6],["2tm","2 Timóteo",4],["tt","Tito",3],["phm","Filemom",1],["hb","Hebreus",13],["jm","Tiago",5],["1pe","1 Pedro",5],["2pe","2 Pedro",3],["1jo","1 João",5],["2jo","2 João",1],["3jo","3 João",1],["jd","Judas",1],["re","Apocalipse",22]];
+const ABR="gn ex lv nm dt js jz rt 1sm 2sm 1rs 2rs 1cr 2cr ed ne et jo? sl pv ec ct is jr lm ez dn os jl am ob jn mq na hc sf ag zc ml mt mc lc jo at rm 1co 2co gl ef fp cl 1ts 2ts 1tm 2tm tt fm hb tg 1pe 2pe 1jo 2jo 3jo jd ap".split(" ");
+
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const vinfo=id=>VERS.find(v=>v.id===id);
+
+let st={ver:'nvi',book:42,ch:1,fs:20};
+try{Object.assign(st,JSON.parse(localStorage.getItem('biblia.st')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('biblia.st',JSON.stringify(st))}catch(e){}};
+
+/* ---------- armazenamento (IndexedDB) ---------- */
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('biblia',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function idbOp(mode,fn){const d=await idb();return new Promise((ok,no)=>{const q=fn(d.transaction('v',mode).objectStore('v'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+const idbGet=k=>idbOp('readonly',s=>s.get(k));
+const idbPut=(k,v)=>idbOp('readwrite',s=>s.put(v,k));
+const idbDel=k=>idbOp('readwrite',s=>s.delete(k));
+const idbKeys=()=>idbOp('readonly',s=>s.getAllKeys());
+
+const mem={};      // id -> [livro][capitulo][versiculo]
+const normMem={};  // id -> versículos normalizados (busca)
+async function getVer(id,show){
+  if(mem[id])return mem[id];
+  let d=null;
+  try{d=await idbGet(id)}catch(e){}
+  if(!d){
+    if(show)spin('Baixando '+vinfo(id).ab+' (cerca de 4 MB)...');
+    try{
+      const r=await fetch(BASE+id+'.json');
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      let t=await r.text(); if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+      const j=JSON.parse(t);
+      if(j.length!==66)throw new Error('estrutura inesperada');
+      d=j.map(b=>b.chapters);
+      try{await idbPut(id,d)}catch(e){}
+    }finally{spin(null)}
+  }
+  mem[id]=d;return d;
+}
+function spin(t){const s=$('#spin');if(t){$('#spinT').textContent=t;s.classList.add('on')}else s.classList.remove('on')}
+
+/* ---------- leitura ---------- */
+let hlTarget=null,rid=0;
+async function render(){
+  const my=++rid;
+  const b=BOOKS[st.book];
+  $('#bRef').innerHTML=esc(b[1])+' '+st.ch;
+  $('#bVer').textContent=vinfo(st.ver).ab;
+  let d;
+  try{d=await getVer(st.ver,true)}catch(e){
+    $('#page').innerHTML='<p class="msg">Não consegui baixar esta versão ('+esc(e.message)+'). Conecte-se à internet ou escolha uma versão já baixada.</p>';return}
+  if(my!==rid)return;
+  const vs=d[st.book][st.ch-1]||[];
+  $('#page').innerHTML='<h1>'+esc(b[1])+' '+st.ch+'</h1><p>'+vs.map((t,i)=>'<span class="v" data-n="'+(i+1)+'"><sup>'+(i+1)+'</sup>'+esc(t)+'</span> ').join('')+'</p>';
+  $('#foot').textContent=vinfo(st.ver).nm+'. Texto de repositório aberto, para uso pessoal; os direitos pertencem aos respectivos detentores.';
+  const r=$('#read');r.scrollTop=0;
+  if(hlTarget){
+    const [a,z]=hlTarget;hlTarget=null;
+    let first=null;
+    for(let n=a;n<=z;n++){const el=$('.v[data-n="'+n+'"]');if(el){el.classList.add('hl');first=first||el}}
+    if(first)first.scrollIntoView({block:'center'});
+    setTimeout(()=>document.querySelectorAll('.v.hl').forEach(e=>e.classList.remove('hl')),2500);
+  }
+  save();
+}
+function go(book,ch,vr){
+  st.book=book;st.ch=ch;hlTarget=vr||null;render();
+}
+function step(dir){
+  let b=st.book,c=st.ch+dir;
+  if(c<1){if(b===0)return;b--;c=BOOKS[b][2]}
+  else if(c>BOOKS[b][2]){if(b===65)return;b++;c=1}
+  go(b,c);
+}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(!$('#v-bible').classList.contains('on')||$('#ov').classList.contains('on'))return;
+  if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
+});
+let tx=0,ty=0;
+$('#read').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('#read').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>90&&Math.abs(dy)<45)step(dx<0?1:-1);
+},{passive:true});
+
+/* ---------- folhas ---------- */
+const sheets={ref:'#shRef',ver:'#shVer',sea:'#shSea'};
+function openSheet(k){$('#ov').classList.add('on');for(const s of Object.values(sheets))$(s).classList.remove('on');$(sheets[k]).classList.add('on')}
+function closeSheets(){$('#ov').classList.remove('on');for(const s of Object.values(sheets))$(s).classList.remove('on')}
+$('#ov').onclick=closeSheets;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
+
+function bookList(){
+  $('#shRefT').textContent='Livros';
+  const row=(i)=>'<button class="row" data-b="'+i+'">'+esc(BOOKS[i][1])+'<span class="go">'+BOOKS[i][2]+'</span></button>';
+  let h='<div class="grp">Antigo Testamento</div>';for(let i=0;i<39;i++)h+=row(i);
+  h+='<div class="grp">Novo Testamento</div>';for(let i=39;i<66;i++)h+=row(i);
+  const b=$('#shRefB');b.innerHTML=h;b.scrollTop=0;
+  b.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>chapGrid(+e.dataset.b));
+  const cur=b.querySelector('[data-b="'+st.book+'"]');if(cur)setTimeout(()=>cur.scrollIntoView({block:'center'}),0);
+}
+function chapGrid(i){
+  $('#shRefT').textContent=BOOKS[i][1];
+  let h='<button class="btn" id="back" style="margin:6px 0">Livros</button><div class="grid">';
+  for(let c=1;c<=BOOKS[i][2];c++)h+='<button data-c="'+c+'" class="'+(i===st.book&&c===st.ch?'cur':'')+'">'+c+'</button>';
+  const b=$('#shRefB');b.innerHTML=h+'</div>';b.scrollTop=0;
+  $('#back').onclick=bookList;
+  b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{closeSheets();go(i,+e.dataset.c)});
+}
+$('#bRef').onclick=()=>{bookList();openSheet('ref')};
+
+async function verList(){
+  let have=[];try{have=await idbKeys()}catch(e){}
+  $('#shVerB').innerHTML='<div class="grp">Português (Brasil)</div>'+VERS.map(v=>
+    '<button class="row" data-v="'+v.id+'"><span class="badge">'+v.ab+'</span><span>'+esc(v.nm)+(v.nt?'<small>'+esc(v.nt)+'</small>':'')+'</span><span class="go">'+(v.id===st.ver?'em uso':have.includes(v.id)?'baixada':'baixar')+'</span></button>').join('')
+    +'<p class="msg">BKJ e BKJA não estão disponíveis em fontes gratuitas. Cada versão baixada ocupa cerca de 4 MB no aparelho.</p>';
+  document.querySelectorAll('#shVerB [data-v]').forEach(e=>e.onclick=async()=>{
+    const id=e.dataset.v;closeSheets();
+    const prev=st.ver;st.ver=id;
+    try{await render()}catch(x){st.ver=prev;render()}
+  });
+}
+$('#bVer').onclick=()=>{verList();openSheet('ver')};
+
+/* ---------- busca ---------- */
+const alias={};
+BOOKS.forEach((b,i)=>{alias[norm(b[1]).replace(/[ .]/g,'')]=i});
+ABR.forEach((a,i)=>{if(a!=='jo?')alias[a]=i});
+alias['jo']=42;alias['job']=17;alias['jó']=17;alias['jz']=6;
+function parseRef(s){
+  const m=s.trim().toLowerCase().match(/^(\d?\s*[a-zçãõáéíóúâêô.]+)\s*(\d+)?\s*(?:[:.,v]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
+  if(!m)return null;
+  let t=m[1].replace(/[ .]/g,'');
+  let i=alias[t]!==undefined?alias[t]:alias[norm(t)];
+  if(i===undefined){
+    const n=norm(t);if(n.replace(/\d/g,'').length<3)return null;
+    const c=Object.keys(alias).filter(k=>k.startsWith(n));
+    const set=[...new Set(c.map(k=>alias[k]))];
+    if(set.length!==1)return null;i=set[0];
+  }
+  const ch=m[2]?Math.min(+m[2],BOOKS[i][2]):1;
+  return {i,ch,a:m[3]?+m[3]:0,z:m[4]?+m[4]:(m[3]?+m[3]:0)};
+}
+let qt=null;
+$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(doSearch,220)};
+$('#bSearch').onclick=()=>{openSheet('sea');$('#q').value='';$('#qr').innerHTML='';setTimeout(()=>$('#q').focus(),50)};
+async function doSearch(){
+  const q=$('#q').value.trim(),out=$('#qr');
+  if(!q){out.innerHTML='';return}
+  const r=parseRef(q);
+  let h='';
+  if(r)h+='<button class="row" id="goRef">Ir para '+esc(BOOKS[r.i][1])+' '+r.ch+(r.a?':'+r.a+(r.z>r.a?'-'+r.z:''):'')+'</button>';
+  if(!r&&q.length>=3||r&&/\s/.test(q)&&!/\d/.test(q)){
+    out.innerHTML=h+'<p class="msg">Buscando...</p>';
+    let d;try{d=await getVer(st.ver,true)}catch(e){out.innerHTML='<p class="msg">Versão indisponível.</p>';return}
+    if(!normMem[st.ver]){const a=[];d.forEach((bk,bi)=>bk.forEach((ch,ci)=>ch.forEach((t,vi)=>a.push([bi,ci,vi,norm(t)]))));normMem[st.ver]=a}
+    const words=norm(q).split(/\s+/).filter(Boolean);
+    const hits=[];let total=0;
+    for(const [bi,ci,vi,t] of normMem[st.ver]){
+      if(words.every(w=>t.includes(w))){total++;if(hits.length<80)hits.push([bi,ci,vi])}
+    }
+    h+=total?'<p class="msg">'+total+' resultado'+(total>1?'s':'')+(total>80?' (mostrando 80)':'')+'</p>':'<p class="msg">Nada encontrado.</p>';
+    h+=hits.map(([bi,ci,vi])=>{
+      let txt=esc(d[bi][ci][vi]);
+      return '<button class="res" data-g="'+bi+','+(ci+1)+','+(vi+1)+'"><b>'+esc(BOOKS[bi][1])+' '+(ci+1)+':'+(vi+1)+'</b>'+txt+'</button>';
+    }).join('');
+  }
+  out.innerHTML=h;
+  const g=$('#goRef');if(g)g.onclick=()=>{closeSheets();go(r.i,r.ch,r.a?[r.a,r.z||r.a]:null)};
+  out.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{const [b,c,v]=e.dataset.g.split(',').map(Number);closeSheets();go(b,c,[v,v])});
+}
+$('#q').onkeydown=e=>{if(e.key==='Enter'){const g=$('#goRef');if(g)g.click()}};
+
+/* ---------- abas e ajustes ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  $('#v-'+t.dataset.t).classList.add('on');
+  const b=t.dataset.t==='bible';$('#prev').style.display=$('#next').style.display=b?'':'none';
+  if(t.dataset.t==='voce')setList();
+});
+function applyFs(){document.documentElement.style.setProperty('--fs',st.fs+'px')}
+$('#fs').value=st.fs;$('#fs').oninput=e=>{st.fs=+e.target.value;applyFs();save()};
+async function setList(){
+  let have=[];try{have=await idbKeys()}catch(e){}
+  $('#vlist').innerHTML=have.length?have.map(id=>'<div class="row"><span class="badge">'+vinfo(id).ab+'</span>'+esc(vinfo(id).nm)+'<span class="go">'+(id===st.ver?'em uso':'<button class="btn" data-d="'+id+'">Remover</button>')+'</span></div>').join(''):'<p class="msg">Nenhuma versão baixada.</p>';
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{await idbDel(b.dataset.d);delete mem[b.dataset.d];delete normMem[b.dataset.d];setList()});
+  $('#appver').textContent='Bíblia app '+VER;
+}
+
+applyFs();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
