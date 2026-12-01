@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 #prev{left:14px}#next{right:14px}
 /* abas */
 .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));display:flex;gap:2px;background:rgba(44,42,42,.96);border-radius:26px;padding:6px 8px;box-shadow:0 4px 16px rgba(0,0,0,.5);z-index:6}
-.tab{width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:18px;font-size:10.5px;color:var(--tx2)}
+.tab{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:18px;font-size:10.5px;color:var(--tx2)}
 .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--tx);background:rgba(255,255,255,.08)}
 /* folhas */
@@ -88,7 +88,7 @@ input[type=range]{flex:1;accent-color:var(--ac)}
 .cols{display:flex;justify-content:center;gap:14px;margin-bottom:10px}
 .dot{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.18);color:var(--tx);font-size:13px}
 .dot.x{background:var(--bg3)}
-.acts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;border-top:1px solid var(--ln);padding-top:8px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:1px solid var(--ln);padding-top:8px}
 .acts button{font-size:11.5px;padding:9px 0;border-radius:10px;color:var(--tx)}
 #act[data-m=w] .acts{display:none}
 body.acting .tabs,body.acting .fab{display:none}
@@ -135,6 +135,23 @@ summary{cursor:pointer;font-size:12px;color:var(--tx2);text-transform:uppercase;
 .hd{font-size:12.5px;color:var(--tx2);padding:10px 0 2px}
 select.inp{margin-bottom:8px}
 .warn{color:#f0a36b}
+.lnk{display:inline-block;width:.5em;height:.5em;border-radius:50%;border:2px solid #f0a36b;margin:0 .3em;vertical-align:.1em}
+.mapa{display:flex;flex-direction:column;flex:1;min-height:0;padding:calc(24px + var(--sat)) 16px 0}
+.mapa h1{font-size:22px;margin:0 4px 10px}
+#mpBody{flex:1;min-height:0;position:relative;margin-top:10px}
+#mpBody.lst{overflow-y:auto;padding-bottom:110px}
+#mpBody.gv{overflow:hidden;border-top:1px solid var(--ln)}
+#gsv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.nd{cursor:pointer}
+.zb{position:absolute;top:8px;right:4px;display:flex;flex-direction:column;gap:6px}
+.zb .btn{padding:8px 12px;background:rgba(44,42,42,.92)}
+#ndCard{display:none;position:absolute;left:4px;right:4px;bottom:calc(84px + var(--sab));background:#2c2a2a;border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.6);max-height:46%;overflow-y:auto}
+#ndCard.on{display:block}
+#ndCard .btn,#ndCard .chip{background:#3d3b3b}
+#ndCard .btn.p{background:var(--ac)}
+#ndCard b{color:var(--ac);font-size:13px}
+#ndCard .ct{font-family:var(--ff);font-size:15px;line-height:1.45;margin:4px 0 6px}
+#ndCard .cn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 </style>
 </head>
 <body>
@@ -170,6 +187,7 @@ select.inp{margin-bottom:8px}
    </div>
   </section>
   <section class="view" id="v-planos"><div class="pad" id="pl"></div></section>
+  <section class="view" id="v-mapa"><div class="mapa"><h1>Mapa</h1><div class="chips" id="mpSeg"></div><div id="mpBody"></div></div></section>
   <section class="view" id="v-voce"><div class="pad">
     <h1>Ajustes</h1>
     <div class="grp">Tamanho do texto</div>
@@ -191,10 +209,11 @@ select.inp{margin-bottom:8px}
 <div class="tabs" id="tabs">
   <button class="tab on" data-t="bible"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/></svg>Bíblia</button>
   <button class="tab" data-t="planos"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Planos</button>
+  <button class="tab" data-t="mapa"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="17" cy="19" r="2"/><path d="M10 10.5L6.5 7.3M14.8 11l3-3M13.5 14.3l2.5 3.2"/></svg>Mapa</button>
   <button class="tab" data-t="voce"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Você</button>
 </div>
 
-<div id="act"><div class="al" id="actL"></div><div class="cols" id="cols"></div><div class="acts" id="actB"><button data-a="save">Salvar</button><button data-a="note">Anotação</button><button data-a="copy">Copiar</button><button data-a="share">Compartilhar</button><button data-a="cmp">Comparar</button></div></div>
+<div id="act"><div class="al" id="actL"></div><div class="cols" id="cols"></div><div class="acts" id="actB"><button data-a="save">Salvar</button><button data-a="note">Anotação</button><button data-a="copy">Copiar</button><button data-a="share">Compartilhar</button><button data-a="cmp">Comparar</button><button data-a="link">Ligar</button></div></div>
 <div id="toast"></div>
 <div class="ov" id="ov"></div>
 <div class="sheet" id="shRef"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shRefT">Livros</h2><span style="width:34px"></span></div><div class="sb" id="shRefB"></div></div>
@@ -204,10 +223,12 @@ select.inp{margin-bottom:8px}
 <div class="sheet" id="shCmp"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Comparar versões</h2><span style="width:34px"></span></div><div class="sb" id="shCmpB"></div></div>
 <div class="sheet" id="shMat"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shMatT">Meu material</h2><span style="width:34px"></span></div><div class="sb" id="shMatB"></div></div>
 <div class="sheet" id="shNew"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Novo plano</h2><span style="width:34px"></span></div><div class="sb" id="shNewB"></div></div>
+<div class="sheet" id="shLnk"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="lkT">Ligar versículo</h2><span style="width:34px"></span></div><div class="sb" id="shLnkB"></div></div>
+<div class="sheet" id="shEsb"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="esT">Esboço</h2><span style="width:34px"></span></div><div class="sb" id="shEsbB"></div></div>
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v4';
+const VER='v5';
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
  {id:'nvi',ab:'NVI',nm:'Nova Versão Internacional',nt:'Edição do repositório (texto mais antigo que a NVI atual)'},
@@ -318,7 +339,7 @@ function swipe(el,fn){
 swipe($('#read'),step);swipe($('#read2'),d=>stepB(d));
 
 /* ---------- folhas ---------- */
-const sheets={ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew'};
+const sheets={lnk:'#shLnk',esb:'#shEsb',ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew'};
 function openSheet(k){$('#ov').classList.add('on');for(const s of Object.values(sheets))$(s).classList.remove('on');$(sheets[k]).classList.add('on')}
 function closeSheets(){$('#ov').classList.remove('on');for(const s of Object.values(sheets))$(s).classList.remove('on')}
 $('#ov').onclick=closeSheets;
@@ -419,6 +440,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   const b=t.dataset.t==='bible';$('#prev').style.display=$('#next').style.display=b?'':'none';
   if(t.dataset.t==='voce')setList();
   if(t.dataset.t==='planos')renderPlans();
+  if(t.dataset.t==='mapa')renderMapa();
 });
 function applyFs(){document.documentElement.style.setProperty('--fs',st.fs+'px');document.documentElement.style.setProperty('--ff',FF[st.ff]||FF.ch)}
 $('#fs').value=st.fs;$('#fs').oninput=e=>{st.fs=+e.target.value;applyFs();save()};
@@ -439,7 +461,7 @@ async function setList(){
 const FF={gs:'Georgia,"Times New Roman",serif',pa:'"Palatino Linotype",Palatino,"Book Antiqua",serif',ch:'"Iowan Old Style",Charter,"Bitstream Charter",Georgia,serif',sn:'-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif'};
 const FFN={ch:'Clássica',pa:'Palatino',gs:'Georgia',sn:'Sem serifa'};
 const COLS=['','#facc15','#4ade80','#60a5fa','#f472b6','#fb923c'];
-let U={hl:[],notes:[],saved:[]};
+let U={hl:[],notes:[],saved:[],links:[],sketches:[]};
 try{Object.assign(U,JSON.parse(localStorage.getItem('biblia.u')||'{}'))}catch(e){}
 const saveU=()=>{try{localStorage.setItem('biblia.u',JSON.stringify(U))}catch(e){toast('Não consegui salvar no aparelho')}ystamp();schedSync()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -457,7 +479,7 @@ function verseHTML(t,i,Q,ro){
   let body='',pos=0;
   for(const w of ws){if(w.s<pos)continue;body+=esc(t.slice(pos,w.s))+'<span class="hw c'+w.col+'">'+esc(t.slice(w.s,w.e))+'</span>';pos=w.e}
   body+=esc(t.slice(pos));
-  const mk=ro?'':U.notes.filter(x=>x.b===b&&x.c===c&&x.v2===n).map(x=>'<i class="nt" data-id="'+x.id+'"></i>').join('');
+  const mk=ro?'':U.notes.filter(x=>x.b===b&&x.c===c&&x.v2===n).map(x=>'<i class="nt" data-id="'+x.id+'"></i>').join('')+(U.links.some(l=>sameV(l.a,b,c,n)||sameV(l.z,b,c,n))?'<i class="lnk" data-lk="'+n+'"></i>':'');
   return '<span class="v'+(vh?' c'+vh.col:'')+'" data-n="'+n+'"><sup>'+n+'</sup><span class="t">'+body+'</span>'+mk+'</span> ';
 }
 function paint(){
@@ -512,6 +534,8 @@ document.addEventListener('selectionchange',()=>{
 });
 $('#act').addEventListener('pointerdown',()=>{keep=Date.now()+2500});
 $('#page').addEventListener('click',e=>{
+  const lk=e.target.closest('.lnk');
+  if(lk){openLink(st.book,st.ch,+lk.dataset.lk);return}
   const nt=e.target.closest('.nt');
   if(nt){const x=U.notes.find(n=>n.id===nt.dataset.id);if(x)openNote(x.b,x.c,x.v1,x.v2,x.id);return}
   const v=e.target.closest('.v');if(!v)return;
@@ -543,6 +567,7 @@ $('#actB').onclick=async e=>{
   if(a==='copy')toast(await copyTxt(quote())?'Copiado':'Não consegui copiar');
   if(a==='share'){const t=quote();if(navigator.share){try{await navigator.share({text:t})}catch(x){}}else toast(await copyTxt(t)?'Copiado':'Não consegui copiar')}
   if(a==='cmp')openCmp(nums);
+  if(a==='link'){sel.clear();paint();refreshAct();openLink(st.book,st.ch,nums[0])}
 };
 
 /* anotações */
@@ -838,16 +863,235 @@ $('#pbar').addEventListener('click',e=>{
 
 applySplit();if(sp.on)renderB();
 
+/* ---------- v5: ligações entre versículos, esboços, grafo e mapa mental ---------- */
+const nid=(b,c,v)=>b+'.'+c+'.'+v;
+const nparse=k=>k.split('.').map(Number);
+const lkOf=(b,c,v)=>U.links.filter(l=>(l.a[0]===b&&l.a[1]===c&&l.a[2]===v)||(l.z[0]===b&&l.z[1]===c&&l.z[2]===v));
+const sameV=(x,b,c,v)=>x[0]===b&&x[1]===c&&x[2]===v;
+async function vText(b,c,v){try{const d=await getVer(st.ver);return (d[b]&&d[b][c-1]&&d[b][c-1][v-1])||''}catch(e){return ''}}
+const snip=(t,n)=>t.length>n?t.slice(0,n)+'...':t;
+let lkCtx=null;
+async function openLink(b,c,v){
+  lkCtx={b,c,v};
+  openSheet('lnk');
+  $('#lkT').textContent='Ligar versículo';
+  const txt=await vText(b,c,v);
+  $('#shLnkB').innerHTML='<div class="grp">De</div><div class="cmp"><b>'+esc(refS(b,c,[v]))+'</b>'+esc(txt)+'</div>'
+    +'<div class="grp">Para</div><input class="inp" id="lkRef" placeholder="Ex.: Rm 12:2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="lkPrev" class="msg" style="padding:8px 2px"></div>'
+    +'<input class="inp" id="lkTxt" placeholder="Por que se ligam (opcional)" autocomplete="off"><button class="btn p" id="lkAdd" style="margin-top:12px">Ligar</button>'
+    +'<div class="grp">Ligações deste versículo</div><div id="lkList"></div>';
+  $('#lkRef').oninput=lkPreview;
+  $('#lkAdd').onclick=lkSave;
+  lkListPaint();
+}
+let lkT=null;
+function lkPreview(){clearTimeout(lkT);lkT=setTimeout(async()=>{
+  const r=parseRef($('#lkRef').value),p=$('#lkPrev');if(!p)return;
+  if(!r||!r.a){p.textContent=$('#lkRef').value.trim()?'Informe livro, capítulo e versículo.':'';return}
+  const t=await vText(r.i,r.ch,r.a);
+  p.innerHTML=t?'<b style="color:var(--ac)">'+esc(refS(r.i,r.ch,[r.a]))+'</b> '+esc(snip(t,160)):'<span class="warn">Versículo inexistente.</span>';
+},180)}
+async function lkSave(){
+  const r=parseRef($('#lkRef').value);
+  if(!r||!r.a){toast('Informe livro, capítulo e versículo');return}
+  if(!(await vText(r.i,r.ch,r.a))){toast('Versículo inexistente');return}
+  const x=lkCtx;
+  if(r.i===x.b&&r.ch===x.c&&r.a===x.v){toast('Escolha outro versículo');return}
+  const tx=$('#lkTxt').value.trim();
+  const ex=U.links.find(l=>(sameV(l.a,x.b,x.c,x.v)&&sameV(l.z,r.i,r.ch,r.a))||(sameV(l.z,x.b,x.c,x.v)&&sameV(l.a,r.i,r.ch,r.a)));
+  if(ex){ex.txt=tx||ex.txt;ex.ts=Date.now();toast('Ligação já existia')}
+  else{U.links.push({id:uid(),a:[x.b,x.c,x.v],z:[r.i,r.ch,r.a],txt:tx,ts:Date.now()});toast('Ligado')}
+  saveU();paint();
+  $('#lkRef').value='';$('#lkTxt').value='';$('#lkPrev').textContent='';
+  lkListPaint();if($('#v-mapa').classList.contains('on'))renderMapa();
+}
+function lkListPaint(){
+  const x=lkCtx,box=$('#lkList');if(!box||!x)return;
+  const ls=lkOf(x.b,x.c,x.v);
+  box.innerHTML=ls.length?ls.map(l=>{const o=sameV(l.a,x.b,x.c,x.v)?l.z:l.a;
+    return '<div class="row"><span style="flex:1;min-width:0"><b>'+esc(refS(o[0],o[1],[o[2]]))+'</b>'+(l.txt?'<small>'+esc(l.txt)+'</small>':'')+'</span><span class="go"><button class="btn" data-lg="'+l.id+'">Abrir</button><button class="btn" data-lx="'+l.id+'">Desfazer</button></span></div>'}).join(''):'<p class="msg">Nenhuma ligação ainda.</p>';
+  box.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{U.links=U.links.filter(l=>l.id!==b.dataset.lx);saveU();paint();lkListPaint();if($('#v-mapa').classList.contains('on'))renderMapa()});
+  box.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{const l=U.links.find(l=>l.id===b.dataset.lg),o=sameV(l.a,x.b,x.c,x.v)?l.z:l.a;closeSheets();document.querySelector('.tab[data-t=bible]').click();go(o[0],o[1],[o[2],o[2]])});
+}
+/* esboços */
+let esCtx=null;
+function openEsb(id){
+  const ex=id?U.sketches.find(s=>s.id===id):null;
+  esCtx={id:ex?ex.id:null,refs:ex?cl(ex.refs||[]):[]};
+  $('#esT').textContent=ex?'Esboço':'Novo esboço';
+  $('#shEsbB').innerHTML='<input class="inp" id="esTi" placeholder="Título" autocomplete="off"><textarea class="inp" id="esTx" rows="8" placeholder="Pontos do esboço" style="margin-top:8px;resize:none"></textarea>'
+    +'<div class="grp">Versículos do esboço</div><div id="esRefs"></div>'
+    +'<input class="inp" id="esRf" placeholder="Adicionar: Jo 3:16 ou Rm 12:1-2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:8px"><button class="btn" id="esAdd" style="margin-top:8px">Adicionar versículo</button>'
+    +'<div style="display:flex;gap:8px;margin-top:16px"><button class="btn p" id="esSave" style="flex:1">Salvar</button><button class="btn" id="esDel"'+(ex?'':' style="display:none"')+'>Excluir</button></div>';
+  $('#esTi').value=ex?ex.title:'';$('#esTx').value=ex?ex.txt:'';
+  $('#esAdd').onclick=esAddRef;$('#esSave').onclick=esSave;
+  $('#esDel').onclick=()=>{U.sketches=U.sketches.filter(s=>s.id!==esCtx.id);saveU();closeSheets();if($('#v-mapa').classList.contains('on'))renderMapa()};
+  esRefsPaint();openSheet('esb');
+}
+function esRefsPaint(){
+  const b=$('#esRefs');
+  b.innerHTML=esCtx.refs.length?esCtx.refs.map((r,i)=>'<div class="row"><b style="flex:1">'+esc(refS(r[0],r[1],seq(r[2],r[3])))+'</b><span class="go"><button class="btn" data-er="'+i+'">Tirar</button></span></div>').join(''):'<p class="msg" style="padding:6px 2px">Nenhum versículo ainda.</p>';
+  b.querySelectorAll('[data-er]').forEach(x=>x.onclick=()=>{esCtx.refs.splice(+x.dataset.er,1);esRefsPaint()});
+}
+async function esAddRef(){
+  const r=parseRef($('#esRf').value);
+  if(!r||!r.a){toast('Informe livro, capítulo e versículo');return}
+  const a=r.a,z=Math.max(r.z,r.a);
+  if(!(await vText(r.i,r.ch,a))){toast('Versículo inexistente');return}
+  if(esCtx.refs.some(q=>q[0]===r.i&&q[1]===r.ch&&q[2]===a&&q[3]===z)){toast('Já está no esboço');return}
+  esCtx.refs.push([r.i,r.ch,a,z]);$('#esRf').value='';esRefsPaint();
+}
+function esSave(){
+  const t=$('#esTi').value.trim(),x=$('#esTx').value.trim();
+  if(!t&&!x&&!esCtx.refs.length){toast('Esboço vazio');return}
+  if(esCtx.id){const s=U.sketches.find(s=>s.id===esCtx.id);s.title=t;s.txt=x;s.refs=esCtx.refs;s.ts=Date.now()}
+  else U.sketches.push({id:uid(),title:t,txt:x,refs:esCtx.refs,ts:Date.now()});
+  saveU();closeSheets();if($('#v-mapa').classList.contains('on'))renderMapa();
+}
+/* dados do grafo */
+function gdata(){
+  const nodes=new Map(),edges=[];
+  const nd=(b,c,v)=>{const k=nid(b,c,v);if(!nodes.has(k))nodes.set(k,{k,t:'v',b,c,v,lab:refS(b,c,[v])});return nodes.get(k)};
+  U.links.forEach(l=>{const a=nd(l.a[0],l.a[1],l.a[2]),z=nd(l.z[0],l.z[1],l.z[2]);edges.push({a:a.k,z:z.k,id:l.id,txt:l.txt||''})});
+  U.sketches.forEach(s=>{const k='e:'+s.id;nodes.set(k,{k,t:'e',id:s.id,lab:s.title||'Sem título'});
+    const seen=new Set();(s.refs||[]).forEach(r=>{for(let v=r[2];v<=Math.min(r[3]||r[2],r[2]+7);v++){const n=nd(r[0],r[1],v);if(seen.has(n.k))continue;seen.add(n.k);edges.push({a:k,z:n.k,id:null,txt:''})}})});
+  const adj={};nodes.forEach((n,k)=>adj[k]=[]);
+  edges.forEach(e=>{adj[e.a].push(e);adj[e.z].push(e)});
+  return {nodes,edges,adj};
+}
+function layoutForce(G){
+  const ks=[...G.nodes.keys()],n=ks.length,K=72,P={};
+  ks.forEach((k,i)=>{const a=2*Math.PI*i/n,r=K*Math.sqrt(n)*.6;P[k]={x:Math.cos(a)*r,y:Math.sin(a)*r,dx:0,dy:0}});
+  const iters=n>60?160:300;
+  for(let it=0;it<iters;it++){
+    const T=K*.6*(1-it/iters)+1;
+    ks.forEach(k=>{P[k].dx=0;P[k].dy=0});
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const p=P[ks[i]],q=P[ks[j]];let dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.01;
+      const f=K*K/d;dx/=d;dy/=d;p.dx+=dx*f;p.dy+=dy*f;q.dx-=dx*f;q.dy-=dy*f;
+    }
+    G.edges.forEach(e=>{
+      const p=P[e.a],q=P[e.z];let dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.01;
+      const f=d*d/K;dx/=d;dy/=d;p.dx-=dx*f;p.dy-=dy*f;q.dx+=dx*f;q.dy+=dy*f;
+    });
+    ks.forEach(k=>{const p=P[k],d=Math.hypot(p.dx,p.dy)||.01,m=Math.min(d,T);p.x+=p.dx/d*m;p.y+=p.dy/d*m;p.x-=p.x*.01;p.y-=p.y*.01});
+  }
+  return P;
+}
+function layoutRadial(G,c){
+  const P={};P[c]={x:0,y:0};
+  const nb=k=>{const o=[];G.adj[k].forEach(e=>{const m=e.a===k?e.z:e.a;if(m!==k&&!o.includes(m))o.push(m)});return o};
+  const l1=nb(c);const R1=120,R2=235;
+  l1.forEach((k,i)=>{const a=2*Math.PI*i/Math.max(l1.length,1)-Math.PI/2;P[k]={x:Math.cos(a)*R1,y:Math.sin(a)*R1,a}});
+  const sec=2*Math.PI/Math.max(l1.length,1);
+  l1.forEach(k=>{
+    const ch=nb(k).filter(m=>!P[m]&&m!==c);
+    ch.forEach((m,j)=>{if(P[m])return;const span=Math.min(sec*.9,ch.length*.55),a=P[k].a+(ch.length>1?(j/(ch.length-1)-.5)*span:0);P[m]={x:Math.cos(a)*R2,y:Math.sin(a)*R2,a}});
+  });
+  return P;
+}
+/* tela */
+const MP={mode:'g',center:null,vb:null,card:null,P:null,G:null,fit:null};
+function mpSeg(){
+  $('#mpSeg').innerHTML=[['g','Grafo'],['m','Mapa mental'],['e','Esboços']].map(x=>'<button class="btn'+(MP.mode===x[0]?' on':'')+'" data-mm="'+x[0]+'">'+x[1]+'</button>').join('');
+  $('#mpSeg').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{MP.mode=b.dataset.mm;MP.card=null;renderMapa()});
+}
+function renderMapa(){
+  mpSeg();
+  const box=$('#mpBody');
+  if(MP.mode==='e'){
+    box.className='lst';
+    const arr=[...U.sketches].sort((a,b)=>b.ts-a.ts);
+    box.innerHTML='<button class="btn p" id="esNew" style="margin:4px 0 8px">Novo esboço</button>'+(arr.length?arr.map(s=>'<button class="row" data-es="'+s.id+'"><span style="min-width:0;flex:1"><b>'+esc(s.title||'Sem título')+'</b><small>'+((s.refs||[]).length)+' versículo'+((s.refs||[]).length===1?'':'s')+(s.txt?' · '+esc(snip(s.txt.replace(/\s+/g,' '),60)):'')+'</small></span></button>').join(''):'<p class="msg">Nenhum esboço. Um esboço guarda pontos de texto e os versículos que sustentam cada um; ele aparece no grafo ligado a esses versículos.</p>');
+    $('#esNew').onclick=()=>openEsb();
+    box.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>openEsb(b.dataset.es));
+    return;
+  }
+  box.className='gv';
+  const G=gdata();MP.G=G;
+  if(!G.nodes.size){box.innerHTML='<p class="msg">Nada para mostrar. Selecione um versículo na leitura e toque em Ligar para ligá-lo a outro, ou crie um esboço.</p>';return}
+  let P;
+  if(MP.mode==='m'){
+    if(!MP.center||!G.nodes.has(MP.center)){let best=null,bd=-1;G.nodes.forEach((n,k)=>{if(n.t==='v'&&G.adj[k].length>bd){bd=G.adj[k].length;best=k}});MP.center=best||[...G.nodes.keys()][0]}
+    P=layoutRadial(G,MP.center);
+  }else P=layoutForce(G);
+  MP.P=P;
+  const ks=Object.keys(P);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  ks.forEach(k=>{x0=Math.min(x0,P[k].x);x1=Math.max(x1,P[k].x);y0=Math.min(y0,P[k].y);y1=Math.max(y1,P[k].y)});
+  const pad=55,w=Math.max(x1-x0+pad*2,240),h=Math.max(y1-y0+pad*2,240),cx=(x0+x1)/2,cy=(y0+y1)/2;
+  MP.fit={x:cx-w/2,y:cy-h/2,w,h};MP.vb=Object.assign({},MP.fit);
+  const ed=G.edges.filter(e=>P[e.a]&&P[e.z]);
+  let s='<svg id="gsv" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><g stroke="#5a5755" stroke-width="1.4" fill="none">'
+    +ed.map(e=>'<line x1="'+P[e.a].x.toFixed(1)+'" y1="'+P[e.a].y.toFixed(1)+'" x2="'+P[e.z].x.toFixed(1)+'" y2="'+P[e.z].y.toFixed(1)+'"'+(e.id?'':' stroke-dasharray="4 4"')+'/>').join('')+'</g>';
+  ks.forEach(k=>{
+    const n=G.nodes.get(k),p=P[k],isC=MP.mode==='m'&&k===MP.center,f=n.t==='e'?'#f0a36b':(isC?'#8ab4f8':'#cfd3da');
+    const lab=esc(snip(n.lab,22));
+    s+='<g class="nd" data-k="'+esc(k)+'" transform="translate('+p.x.toFixed(1)+','+p.y.toFixed(1)+')">'
+      +(n.t==='e'?'<rect x="-8" y="-8" width="16" height="16" rx="3" fill="'+f+'"/>':'<circle r="'+(isC?11:8)+'" fill="'+f+'"/>')
+      +'<circle r="22" fill="transparent"/>'
+      +'<text y="'+(isC?26:23)+'" text-anchor="middle" font-size="13" fill="#e8e6e3" stroke="#161515" stroke-width="3" paint-order="stroke">'+lab+'</text></g>';
+  });
+  s+='</svg><div class="zb"><button class="btn" id="zIn" aria-label="Aproximar">+</button><button class="btn" id="zOut" aria-label="Afastar">&minus;</button><button class="btn" id="zFit">Ajustar</button></div><div id="ndCard"></div>';
+  box.innerHTML=s;
+  setVB();bindGraph();
+  if(MP.card)showCard(MP.card);
+}
+function setVB(){const v=MP.vb;$('#gsv').setAttribute('viewBox',v.x.toFixed(1)+' '+v.y.toFixed(1)+' '+v.w.toFixed(1)+' '+v.h.toFixed(1))}
+function zoomBy(f){const v=MP.vb,cx=v.x+v.w/2,cy=v.y+v.h/2;v.w*=f;v.h*=f;v.x=cx-v.w/2;v.y=cy-v.h/2;setVB()}
+function bindGraph(){
+  const svg=$('#gsv');let drag=null,moved=false;
+  $('#zIn').onclick=()=>zoomBy(.7);$('#zOut').onclick=()=>zoomBy(1.4);$('#zFit').onclick=()=>{MP.vb=Object.assign({},MP.fit);setVB()};
+  svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vx:MP.vb.x,vy:MP.vb.y};moved=false});
+  svg.addEventListener('pointermove',e=>{
+    if(!drag)return;const r=svg.getBoundingClientRect(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+    if(!moved)return;
+    const sc=Math.max(MP.vb.w/r.width,MP.vb.h/r.height);
+    MP.vb.x=drag.vx-dx*sc;MP.vb.y=drag.vy-dy*sc;setVB();
+  });
+  const end=()=>{drag=null};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+  svg.addEventListener('click',e=>{
+    if(moved){moved=false;return}
+    const g=e.target.closest('.nd');
+    if(g)showCard(g.dataset.k);else{MP.card=null;$('#ndCard').classList.remove('on')}
+  });
+}
+async function showCard(k){
+  MP.card=k;const G=MP.G,n=G.nodes.get(k),c=$('#ndCard');
+  if(!n){c.classList.remove('on');return}
+  let h='';
+  if(n.t==='v'){
+    h='<b>'+esc(n.lab)+'</b><div class="ct" id="ndTx"></div>';
+  }else{
+    const s=U.sketches.find(s=>s.id===n.id);
+    h='<b>'+esc(n.lab)+'</b><div class="ct">'+esc(snip(((s&&s.txt)||'').replace(/\s+/g,' '),140))+'</div>';
+  }
+  const nb=G.adj[k].map(e=>{const m=e.a===k?e.z:e.a;return {m,e}});
+  if(nb.length)h+='<div class="cn">'+nb.map(x=>'<button class="chip" data-nk="'+esc(x.m)+'">'+esc(snip(G.nodes.get(x.m).lab,20))+'</button>').join('')+'</div>';
+  h+='<div class="chips" style="margin-top:8px">'+(n.t==='v'?'<button class="btn p" data-ca="read">Ler</button><button class="btn" data-ca="link">Ligar a...</button>':'<button class="btn p" data-ca="open">Abrir esboço</button>')+(MP.mode==='m'&&k!==MP.center?'<button class="btn" data-ca="center">Centralizar</button>':'')+'</div>';
+  c.innerHTML=h;c.classList.add('on');
+  c.querySelectorAll('[data-nk]').forEach(b=>b.onclick=()=>showCard(b.dataset.nk));
+  c.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.ca;
+    if(a==='read'){document.querySelector('.tab[data-t=bible]').click();go(n.b,n.c,[n.v,n.v])}
+    if(a==='link')openLink(n.b,n.c,n.v);
+    if(a==='open')openEsb(n.id);
+    if(a==='center'){MP.center=k;renderMapa()}
+  });
+  if(n.t==='v'){const t=await vText(n.b,n.c,n.v);const e=$('#ndTx');if(e&&MP.card===k)e.textContent=snip(t,200)}
+}
+
 /* ---------- v4: sincronização (cofre privado do GitHub, arquivo biblia.json) ---------- */
 const canon=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
 const cl=v=>v==null?v:JSON.parse(JSON.stringify(v));
 let Y={rec:{}};
 try{const y=JSON.parse(localStorage.getItem('biblia.y')||'null');if(y&&y.rec)Y=y}catch(e){}
 const saveY=()=>{try{localStorage.setItem('biblia.y',JSON.stringify(Y))}catch(e){}};
-const KP=/^[hnspl]\|/;   /* prefixos conhecidos; os demais nunca são apagados */
+const KP=/^[hnsplke]\|/;   /* prefixos conhecidos; os demais nunca são apagados */
 function flat(){
   const o={};
   U.hl.forEach(x=>o['h|'+x.id]=x);U.notes.forEach(x=>o['n|'+x.id]=x);U.saved.forEach(x=>o['s|'+x.id]=x);
+  U.links.forEach(x=>o['k|'+x.id]=x);U.sketches.forEach(x=>o['e|'+x.id]=x);
   P.plans.forEach(p=>{const {log,...rest}=p;o['p|'+p.id]=rest;(log||[]).forEach(x=>o['l|'+p.id+'|'+x[0]]=x[1])});
   return o;
 }
@@ -880,16 +1124,18 @@ function mergeIn(rem){
   return known;
 }
 function rebuild(){
-  const hl=[],notes=[],saved=[],pl={},logs={};
+  const hl=[],notes=[],saved=[],links=[],sketches=[],pl={},logs={};
   for(const k in Y.rec){
     const r=Y.rec[k];if(r.v==null)continue;
     if(k.startsWith('h|'))hl.push(cl(r.v));
     else if(k.startsWith('n|'))notes.push(cl(r.v));
     else if(k.startsWith('s|'))saved.push(cl(r.v));
+    else if(k.startsWith('k|'))links.push(cl(r.v));
+    else if(k.startsWith('e|'))sketches.push(cl(r.v));
     else if(k.startsWith('p|')){const v=cl(r.v);if(v&&v.id)pl[v.id]=v}
     else if(k.startsWith('l|')){const a=k.split('|');(logs[a[1]]=logs[a[1]]||[]).push([+a[2],r.v])}
   }
-  U.hl=hl;U.notes=notes;U.saved=saved;
+  U.hl=hl;U.notes=notes;U.saved=saved;U.links=links;U.sketches=sketches;
   P.plans=Object.keys(pl).sort().map(id=>{const p=pl[id];p.log=(logs[id]||[]).sort((a,b)=>a[1]-b[1]);return p});
   try{localStorage.setItem('biblia.u',JSON.stringify(U));localStorage.setItem('biblia.p',JSON.stringify(P))}catch(e){}
 }
@@ -923,6 +1169,7 @@ function refreshUI(){
   planBar();
   if($('#v-planos').classList.contains('on'))renderPlans();
   if($('#v-voce').classList.contains('on'))setList();
+  if($('#v-mapa').classList.contains('on'))renderMapa();
 }
 async function syncNow(){
   if(!SYN.cfg||!navigator.onLine)return;
@@ -1081,7 +1328,7 @@ $('#bkImpF').onchange=async e=>{
   if(!j||j.app!=='biblia'||!j.u||!j.p){toast('Não é um backup do Bíblia');return}
   let n=0;
   const mg=(a,b)=>{(b||[]).forEach(x=>{if(!x||!x.id)return;const i=a.findIndex(y=>y.id===x.id);if(i<0)a.push(x);else a[i]=x;n++})};
-  mg(U.hl,j.u.hl);mg(U.notes,j.u.notes);mg(U.saved,j.u.saved);
+  mg(U.hl,j.u.hl);mg(U.notes,j.u.notes);mg(U.saved,j.u.saved);mg(U.links,j.u.links);mg(U.sketches,j.u.sketches);
   (j.p.plans||[]).forEach(p=>{
     if(!p||!p.id||!Array.isArray(p.chs))return;
     const i=P.plans.findIndex(y=>y.id===p.id);
