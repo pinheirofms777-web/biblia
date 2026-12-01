@@ -178,6 +178,10 @@ select.inp{margin-bottom:8px}
     <div class="chips" id="ffl"></div>
     <div class="grp">Meu material</div>
     <div id="mat"></div>
+    <div class="grp">Sincronização</div>
+    <div id="syn"></div>
+    <div class="grp">Backup</div>
+    <div class="chips"><button class="btn" id="bkExp">Exportar</button><button class="btn" id="bkImp">Importar (mescla)</button></div><input type="file" id="bkImpF" accept="application/json,.json" hidden>
     <div class="grp">Versões baixadas</div>
     <div id="vlist"></div>
     <p class="msg" id="appver"></p>
@@ -203,7 +207,7 @@ select.inp{margin-bottom:8px}
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v3';
+const VER='v4';
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
  {id:'nvi',ab:'NVI',nm:'Nova Versão Internacional',nt:'Edição do repositório (texto mais antigo que a NVI atual)'},
@@ -245,6 +249,8 @@ function getVer(id,show){
     if(!d){
       if(show){spinN++;spin('Baixando '+vinfo(id).ab+' (cerca de 4 MB)...')}
       try{
+        try{d=await mirrorGet(id)}catch(e){d=null}
+        if(d){try{await idbPut(id,d)}catch(e){}return(mem[id]=d)}
         const r=await fetch(BASE+id+'.json');
         if(!r.ok)throw new Error('HTTP '+r.status);
         let t=await r.text(); if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
@@ -421,6 +427,7 @@ async function setList(){
   $('#vlist').innerHTML=have.length?have.map(id=>'<div class="row"><span class="badge">'+vinfo(id).ab+'</span>'+esc(vinfo(id).nm)+'<span class="go">'+(id===st.ver?'em uso':'<button class="btn" data-d="'+id+'">Remover</button>')+'</span></div>').join(''):'<p class="msg">Nenhuma versão baixada.</p>';
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{await idbDel(b.dataset.d);delete mem[b.dataset.d];delete normMem[b.dataset.d];setList()});
   $('#appver').textContent='Bíblia app '+VER;
+  SYN.have=have.filter(id=>vinfo(id));synUI();
   $('#ffl').innerHTML=Object.keys(FFN).map(k=>'<button class="btn'+(st.ff===k?' on':'')+'" data-ff="'+k+'" style="font-family:'+FF[k].replace(/"/g,"'")+'">'+FFN[k]+'</button>').join('');
   document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{st.ff=b.dataset.ff;applyFs();save();setList()});
   $('#mat').innerHTML=[['saved','Salvos',U.saved.length],['notes','Anotações',U.notes.length],['hl','Marcações',U.hl.length]].map(m=>'<button class="row" data-m="'+m[0]+'">'+m[1]+'<span class="go">'+m[2]+'</span></button>').join('');
@@ -434,7 +441,7 @@ const FFN={ch:'Clássica',pa:'Palatino',gs:'Georgia',sn:'Sem serifa'};
 const COLS=['','#facc15','#4ade80','#60a5fa','#f472b6','#fb923c'];
 let U={hl:[],notes:[],saved:[]};
 try{Object.assign(U,JSON.parse(localStorage.getItem('biblia.u')||'{}'))}catch(e){}
-const saveU=()=>{try{localStorage.setItem('biblia.u',JSON.stringify(U))}catch(e){toast('Não consegui salvar no aparelho')}};
+const saveU=()=>{try{localStorage.setItem('biblia.u',JSON.stringify(U))}catch(e){toast('Não consegui salvar no aparelho')}ystamp();schedSync()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let curVs=[],sel=new Set(),wsel=null,keep=0,wt=null;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -649,7 +656,7 @@ $('#bLink').onclick=()=>{
 let P={plans:[]};
 try{Object.assign(P,JSON.parse(localStorage.getItem('biblia.p')||'{}'))}catch(e){}
 if(!Array.isArray(P.plans))P.plans=[];
-const saveP=()=>{try{localStorage.setItem('biblia.p',JSON.stringify(P))}catch(e){toast('Não consegui salvar no aparelho')}};
+const saveP=()=>{try{localStorage.setItem('biblia.p',JSON.stringify(P))}catch(e){toast('Não consegui salvar no aparelho')}ystamp();schedSync()};
 const ck=(b,c)=>b*1000+c;
 const ckB=k=>Math.floor(k/1000),ckC=k=>k%1000;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -830,6 +837,269 @@ $('#pbar').addEventListener('click',e=>{
 });
 
 applySplit();if(sp.on)renderB();
+
+/* ---------- v4: sincronização (cofre privado do GitHub, arquivo biblia.json) ---------- */
+const canon=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
+const cl=v=>v==null?v:JSON.parse(JSON.stringify(v));
+let Y={rec:{}};
+try{const y=JSON.parse(localStorage.getItem('biblia.y')||'null');if(y&&y.rec)Y=y}catch(e){}
+const saveY=()=>{try{localStorage.setItem('biblia.y',JSON.stringify(Y))}catch(e){}};
+const KP=/^[hnspl]\|/;   /* prefixos conhecidos; os demais nunca são apagados */
+function flat(){
+  const o={};
+  U.hl.forEach(x=>o['h|'+x.id]=x);U.notes.forEach(x=>o['n|'+x.id]=x);U.saved.forEach(x=>o['s|'+x.id]=x);
+  P.plans.forEach(p=>{const {log,...rest}=p;o['p|'+p.id]=rest;(log||[]).forEach(x=>o['l|'+p.id+'|'+x[0]]=x[1])});
+  return o;
+}
+function ystamp(){
+  const f=flat(),now=Date.now();let ch=false;
+  for(const k in f){
+    const nv=f[k],r=Y.rec[k];
+    if(r&&r.v!=null&&canon(nv)===canon(r.v))continue;
+    let v=nv;
+    if(r&&r.v&&typeof r.v==='object'&&nv&&typeof nv==='object'&&!Array.isArray(nv)){
+      v=Object.assign({},r.v,nv);
+      if(canon(v)===canon(r.v))continue;
+    }
+    Y.rec[k]={v:cl(v),ts:Math.max(now,(r?r.ts:0)+1)};ch=true;
+  }
+  for(const k in Y.rec){
+    if(KP.test(k)&&Y.rec[k].v!=null&&!(k in f)){Y.rec[k]={v:null,ts:Math.max(now,Y.rec[k].ts+1)};ch=true}
+  }
+  if(ch)saveY();
+  return ch;
+}
+function mergeIn(rem){
+  let known=false,any=false;
+  for(const k in rem){
+    const rr=rem[k];if(!rr||typeof rr.ts!=='number')continue;
+    const l=Y.rec[k];
+    if(!l||rr.ts>l.ts){Y.rec[k]={v:rr.v===undefined?null:rr.v,ts:rr.ts};any=true;if(KP.test(k))known=true}
+  }
+  if(any)saveY();
+  return known;
+}
+function rebuild(){
+  const hl=[],notes=[],saved=[],pl={},logs={};
+  for(const k in Y.rec){
+    const r=Y.rec[k];if(r.v==null)continue;
+    if(k.startsWith('h|'))hl.push(cl(r.v));
+    else if(k.startsWith('n|'))notes.push(cl(r.v));
+    else if(k.startsWith('s|'))saved.push(cl(r.v));
+    else if(k.startsWith('p|')){const v=cl(r.v);if(v&&v.id)pl[v.id]=v}
+    else if(k.startsWith('l|')){const a=k.split('|');(logs[a[1]]=logs[a[1]]||[]).push([+a[2],r.v])}
+  }
+  U.hl=hl;U.notes=notes;U.saved=saved;
+  P.plans=Object.keys(pl).sort().map(id=>{const p=pl[id];p.log=(logs[id]||[]).sort((a,b)=>a[1]-b[1]);return p});
+  try{localStorage.setItem('biblia.u',JSON.stringify(U));localStorage.setItem('biblia.p',JSON.stringify(P))}catch(e){}
+}
+const SYN={cfg:null,run:0,again:0,last:0,err:'',msg:'',c:null,timer:0,api:'https://api.github.com',file:'biblia.json',rastro:null,mir:undefined,have:[]};
+try{SYN.cfg=JSON.parse(localStorage.getItem('biblia.cfg')||'null')}catch(e){}
+const b64e=s=>{const b=new TextEncoder().encode(s);return b64u8(b)};
+function b64u8(b){let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)}
+const b64d=s=>{const o=atob(s.replace(/\s/g,'')),b=new Uint8Array(o.length);for(let i=0;i<o.length;i++)b[i]=o.charCodeAt(i);return new TextDecoder().decode(b)};
+function GH(method,path,body,extra){
+  const h={'Authorization':'Bearer '+SYN.cfg.tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  if(body)h['Content-Type']='application/json';Object.assign(h,extra||{});
+  return fetch(SYN.api+path,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+}
+const errTxt=e=>e===401?'Token recusado ou expirado':e===403?'Sem permissão ou limite de uso atingido':e===404?'Repositório não encontrado para este token':(e===409||e===422)?'Conflito de versão':typeof e==='number'?'Erro '+e+' do GitHub':e==='ilegivel'?'Arquivo na nuvem ilegível':'Sem conexão com o GitHub';
+async function remoteGet(){
+  const path='/repos/'+SYN.cfg.repo+'/contents/'+SYN.file;
+  const r=await GH('GET',path,null,SYN.c&&SYN.c.etag?{'If-None-Match':SYN.c.etag}:{});
+  if(r.status===304&&SYN.c)return SYN.c;
+  if(r.status===404){SYN.c=null;return {rec:{},sha:null}}
+  if(!r.ok)throw r.status;
+  const etag=r.headers.get('ETag'),j=await r.json();let txt;
+  if(j.content&&j.encoding==='base64')txt=b64d(j.content);
+  else{const r2=await GH('GET',path,null,{'Accept':'application/vnd.github.raw+json'});if(!r2.ok)throw r2.status;txt=await r2.text()}
+  let d;try{d=JSON.parse(txt)}catch(e){throw 'ilegivel'}
+  const c={rec:(d&&d.rec&&typeof d.rec==='object')?d.rec:{},sha:j.sha,etag};
+  SYN.c=etag?c:null;return c;
+}
+const needPush=rem=>Object.keys(Y.rec).some(k=>!rem[k]||Y.rec[k].ts>rem[k].ts);
+function refreshUI(){
+  if(!sel.size&&!wsel)paint();
+  planBar();
+  if($('#v-planos').classList.contains('on'))renderPlans();
+  if($('#v-voce').classList.contains('on'))setList();
+}
+async function syncNow(){
+  if(!SYN.cfg||!navigator.onLine)return;
+  if(SYN.run){SYN.again=1;return}
+  SYN.run=1;SYN.err='';synUI();
+  try{
+    for(let n=0;n<3;n++){
+      ystamp();
+      const g=await remoteGet();
+      if(mergeIn(g.rec)){rebuild();refreshUI();ystamp()}
+      if(needPush(g.rec)){
+        const p=await GH('PUT','/repos/'+SYN.cfg.repo+'/contents/'+SYN.file,{message:'biblia '+VER,content:b64e(JSON.stringify({v:1,rec:Y.rec})),sha:g.sha||undefined});
+        SYN.c=null;
+        if(p.status===409||p.status===422){if(n===2)throw 409;continue}
+        if(!p.ok)throw p.status;
+      }
+      break;
+    }
+    SYN.last=Date.now();SYN.err='';
+  }catch(e){SYN.err=errTxt(e)}
+  finally{SYN.run=0;synUI();if(SYN.again){SYN.again=0;syncNow()}}
+}
+function schedSync(){if(!SYN.cfg)return;clearTimeout(SYN.timer);SYN.timer=setTimeout(syncNow,2500)}
+async function connect(repo,tok){
+  repo=String(repo||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');tok=String(tok||'').trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))throw 'Informe o repositório no formato dono/nome.';
+  if(tok.length<20)throw 'Informe o token do GitHub.';
+  const old=SYN.cfg;SYN.cfg={repo,tok};SYN.c=null;
+  try{
+    const r=await GH('GET','/repos/'+repo);
+    if(!r.ok)throw errTxt(r.status);
+    const j=await r.json();
+    if(!j.private)throw 'Este repositório é público. Use um repositório privado.';
+    localStorage.setItem('biblia.cfg',JSON.stringify(SYN.cfg));
+  }catch(e){SYN.cfg=old;throw typeof e==='string'?e:errTxt(e)}
+  SYN.mir=undefined;
+  await syncNow();
+  if(SYN.err){const m=SYN.err;SYN.cfg=null;try{localStorage.removeItem('biblia.cfg')}catch(e){}throw m}
+}
+function disconnect(){SYN.cfg=null;SYN.c=null;SYN.err='';SYN.mir=undefined;try{localStorage.removeItem('biblia.cfg')}catch(e){}}
+/* lê (só leitura) a conexão que o Rastro guardou neste mesmo domínio; nunca cria o banco do Rastro */
+function readRastroCfg(){
+  return new Promise(ok=>{
+    let done=false;const fin=v=>{if(!done){done=true;ok(v)}};
+    try{
+      const r=indexedDB.open('rastro');
+      r.onupgradeneeded=e=>{try{e.target.transaction.abort()}catch(_){}fin(null)};
+      r.onerror=()=>fin(null);
+      r.onsuccess=()=>{
+        const db=r.result;
+        try{
+          if(!db.objectStoreNames.contains('kv')){db.close();return fin(null)}
+          const q=db.transaction('kv').objectStore('kv').get('cfg');
+          q.onsuccess=()=>{db.close();const c=q.result;fin(c&&c.repo&&c.tok?{repo:c.repo,tok:c.tok}:null)};
+          q.onerror=()=>{db.close();fin(null)};
+        }catch(e){try{db.close()}catch(_){}fin(null)}
+      };
+    }catch(e){fin(null)}
+    setTimeout(()=>fin(null),2500);
+  });
+}
+/* ---------- v4: cópia do texto no repositório privado (opcional, por versão) ---------- */
+async function pipeAll(stream){
+  const r=stream.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await r.read();if(done)break;parts.push(value);n+=value.length}
+  const o=new Uint8Array(n);let k=0;for(const p of parts){o.set(p,k);k+=p.length}return o;
+}
+async function gzipB(u8){const cs=new CompressionStream('gzip');const w=cs.writable.getWriter();w.write(u8);w.close();return pipeAll(cs.readable)}
+async function gunzipB(u8){const ds=new DecompressionStream('gzip');const w=ds.writable.getWriter();w.write(u8);w.close();return pipeAll(ds.readable)}
+async function mirrorList(){
+  const r=await GH('GET','/repos/'+SYN.cfg.repo+'/contents/biblia-texto');
+  if(r.status===404)return {};
+  if(!r.ok)throw r.status;
+  const a=await r.json(),o={};(Array.isArray(a)?a:[]).forEach(f=>o[f.name]=f);return o;
+}
+async function mirrorPut(id){
+  const d=await getVer(id);
+  const gz=await gzipB(new TextEncoder().encode(JSON.stringify(d)));
+  const ls=await mirrorList();const nm=id+'.json.gz';
+  const body={message:'texto '+id,content:b64u8(gz)};if(ls[nm])body.sha=ls[nm].sha;
+  const r=await GH('PUT','/repos/'+SYN.cfg.repo+'/contents/biblia-texto/'+nm,body);
+  if(!r.ok)throw r.status;
+  SYN.mir=await mirrorList();
+}
+async function mirrorGet(id){
+  if(!SYN.cfg||!navigator.onLine)return null;
+  const r=await GH('GET','/repos/'+SYN.cfg.repo+'/contents/biblia-texto/'+id+'.json.gz',null,{'Accept':'application/vnd.github.raw+json'});
+  if(!r.ok)return null;
+  const j=JSON.parse(new TextDecoder().decode(await gunzipB(new Uint8Array(await r.arrayBuffer()))));
+  return Array.isArray(j)&&j.length===66&&Array.isArray(j[0])?j:null;
+}
+/* ---------- v4: tela de sincronização e backup (Você) ---------- */
+function hhmm(t){return new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function synHtml(){
+  const c=SYN.cfg;
+  if(!c){
+    return '<p class="msg" style="padding-top:0">Marcações, anotações, salvos e planos ficam só neste aparelho até você conectar. Use o repositório privado do Rastro: este app grava só no arquivo biblia.json e não mexe nos dados do Rastro.</p>'
+      +(SYN.rastro?'<button class="btn" data-sy="rastro" style="margin-bottom:10px">Usar a conexão do Rastro</button>':'')
+      +'<input class="inp" id="syR" type="text" value="pinheirofms777-web/rastro-dados" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:8px"><input class="inp" id="syT" type="password" placeholder="Token do GitHub (github_pat_...)" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:8px">'
+      +(SYN.msg?'<p class="msg warn" style="padding:4px 2px">'+esc(SYN.msg)+'</p>':'')
+      +'<button class="btn p" data-sy="on">Conectar</button>';
+  }
+  const st=SYN.run?'Sincronizando...':SYN.err?'<span class="warn">'+esc(SYN.err)+'</span>':SYN.last?'Sincronizado às '+hhmm(SYN.last):'Conectado';
+  let h='<p class="msg" style="padding-top:0">'+st+'<br>'+esc(c.repo)+' · '+SYN.file+'</p><div class="chips"><button class="btn" data-sy="now">Sincronizar agora</button><button class="btn" data-sy="off">Desconectar</button></div>';
+  if(SYN.have.length){
+    h+='<div class="hd" style="margin-top:12px">Cópia do texto no repositório privado</div>';
+    h+=SYN.have.map(id=>'<div class="row"><span class="badge">'+vinfo(id).ab+'</span>'+esc(vinfo(id).nm)+'<span class="go">'+(SYN.mir===undefined?'...':SYN.mir[id+'.json.gz']?'guardada':'<button class="btn" data-mir="'+id+'">Guardar</button>')+'</span></div>').join('');
+    h+='<p class="msg">A cópia é opcional. Com ela, um aparelho novo baixa o texto do seu repositório privado e não depende do repositório de terceiros.</p>';
+  }
+  return h;
+}
+function synUI(){
+  const b=$('#syn');if(!b)return;
+  const a=document.activeElement;if(a&&b.contains(a)&&a.tagName==='INPUT')return;
+  b.innerHTML=synHtml();
+  if(SYN.cfg&&SYN.mir===undefined&&!SYN.mirBusy){
+    SYN.mirBusy=1;
+    mirrorList().then(m=>{SYN.mir=m}).catch(()=>{SYN.mir={}}).finally(()=>{SYN.mirBusy=0;synUI()});
+  }
+}
+$('#syn').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-sy],[data-mir]');if(!t)return;
+  if(t.dataset.mir){
+    const id=t.dataset.mir;t.disabled=true;t.textContent='Enviando...';
+    try{await mirrorPut(id);toast('Cópia guardada')}catch(x){toast('Falha ao enviar a cópia ('+errTxt(x)+')')}
+    synUI();return;
+  }
+  const a=t.dataset.sy;
+  if(a==='now'){syncNow();return}
+  if(a==='off'){disconnect();synUI();toast('Desconectado. Os dados continuam neste aparelho');return}
+  if(a==='rastro'&&SYN.rastro){
+    SYN.msg='Conectando...';synUI();
+    try{await connect(SYN.rastro.repo,SYN.rastro.tok);SYN.msg=''}catch(x){SYN.msg=String(x)}
+    synUI();return;
+  }
+  if(a==='on'){
+    SYN.msg='Conectando...';const r=$('#syR').value,k=$('#syT').value;
+    t.disabled=true;
+    try{await connect(r,k);SYN.msg=''}catch(x){SYN.msg=String(x)}
+    synUI();return;
+  }
+});
+/* backup */
+$('#bkExp').onclick=async()=>{
+  const j={app:'biblia',v:VER,ts:Date.now(),u:U,p:P};
+  const name='biblia-backup-'+ymd(new Date())+'.json';
+  const f=new File([JSON.stringify(j)],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+$('#bkImp').onclick=()=>$('#bkImpF').click();
+$('#bkImpF').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let j;try{j=JSON.parse(await f.text())}catch(x){toast('Arquivo inválido');return}
+  if(!j||j.app!=='biblia'||!j.u||!j.p){toast('Não é um backup do Bíblia');return}
+  let n=0;
+  const mg=(a,b)=>{(b||[]).forEach(x=>{if(!x||!x.id)return;const i=a.findIndex(y=>y.id===x.id);if(i<0)a.push(x);else a[i]=x;n++})};
+  mg(U.hl,j.u.hl);mg(U.notes,j.u.notes);mg(U.saved,j.u.saved);
+  (j.p.plans||[]).forEach(p=>{
+    if(!p||!p.id||!Array.isArray(p.chs))return;
+    const i=P.plans.findIndex(y=>y.id===p.id);
+    if(i<0){P.plans.push(Object.assign({log:[]},p));n++;return}
+    const cur=P.plans[i],m={};
+    (cur.log||[]).concat(p.log||[]).forEach(x=>{if(!m[x[0]]||x[1]>m[x[0]][1])m[x[0]]=x});
+    P.plans[i]=Object.assign({},cur,p,{log:Object.values(m)});n++;
+  });
+  P.plans.sort((a,b)=>a.id<b.id?-1:1);
+  saveU();saveP();refreshUI();
+  toast(n+' item'+(n===1?'':'s')+' importado'+(n===1?'':'s'));
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+addEventListener('online',()=>syncNow());
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
+ystamp();
+readRastroCfg().then(c=>{SYN.rastro=c;synUI()});
+if(SYN.cfg)syncNow();
 
 applyFs();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
