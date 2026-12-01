@@ -282,12 +282,13 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
   <button class="tab" data-t="voce"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Você</button>
 </div>
 
-<div id="act"><div class="al" id="actL"></div><div class="cols" id="cols"></div><div class="acts" id="actB"><button data-a="save">Salvar</button><button data-a="note">Anotação</button><button data-a="copy">Copiar</button><button data-a="share">Compartilhar</button><button data-a="cmp">Comparar</button><button data-a="link">Ligar</button></div></div>
+<div id="act"><div class="al" id="actL"></div><div class="cols" id="cols"></div><div class="acts" id="actB"><button data-a="save">Salvar</button><button data-a="note">Anotação</button><button data-a="copy">Copiar</button><button data-a="share">Compartilhar</button><button data-a="cmp">Comparar</button><button data-a="link">Ligar</button><button data-a="trama">Trama</button></div></div>
 <div id="toast"></div>
 <div class="ov" id="ov"></div>
 <div id="rdOv"></div><div id="rdSh" role="dialog" aria-label="Configurações do Leitor"></div>
 <div class="sheet" id="shRef"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shRefT">Livros</h2><span style="width:34px"></span></div><div class="sb" id="shRefB"></div></div>
 <div class="sheet" id="shVer"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Versões</h2><span style="width:34px"></span></div><div class="sb" id="shVerB"></div></div>
+<div class="sheet" id="shTrm"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Levar para o Trama</h2><span style="width:34px"></span></div><div class="sb" id="shTrmB"></div></div>
 <div class="sheet" id="shSea"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Buscar</h2><span style="width:34px"></span></div><div class="sb"><input class="inp" id="q" placeholder="Jo 3:16  ou  palavras" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="qr"></div></div></div>
 <div class="sheet" id="shNote"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="nT">Anotação</h2><span style="width:34px"></span></div><div class="sb"><textarea class="inp" id="nTx" rows="9" placeholder="Escreva sua anotação"></textarea><div style="display:flex;gap:10px;margin-top:12px"><button class="btn p" id="nSave">Salvar</button><button class="btn" id="nDel">Excluir</button></div></div></div>
 <div class="sheet" id="shCmp"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Comparar versões</h2><span style="width:34px"></span></div><div class="sb" id="shCmpB"></div></div>
@@ -300,7 +301,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v10';
+const VER='v11';
 (()=>{const f=()=>document.documentElement.style.setProperty('--H',window.innerHeight+'px');f();addEventListener('resize',f);addEventListener('orientationchange',()=>setTimeout(f,200));addEventListener('pageshow',f)})();
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
@@ -413,7 +414,7 @@ function swipe(el,fn){
 swipe($('#read'),step);swipe($('#read2'),d=>stepB(d));
 
 /* ---------- folhas ---------- */
-const sheets={cv:'#shCv',lnk:'#shLnk',esb:'#shEsb',ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew'};
+const sheets={trm:'#shTrm',cv:'#shCv',lnk:'#shLnk',esb:'#shEsb',ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew'};
 function openSheet(k){$('#ov').classList.add('on');for(const s of Object.values(sheets))$(s).classList.remove('on');$(sheets[k]).classList.add('on')}
 function closeSheets(){$('#ov').classList.remove('on');for(const s of Object.values(sheets))$(s).classList.remove('on')}
 $('#ov').onclick=closeSheets;
@@ -679,6 +680,7 @@ $('#actB').onclick=async e=>{
   if(a==='share'){const t=quote();if(navigator.share){try{await navigator.share({text:t})}catch(x){}}else toast(await copyTxt(t)?'Copiado':'Não consegui copiar')}
   if(a==='cmp')openCmp(nums);
   if(a==='link'){sel.clear();paint();refreshAct();openLink(st.book,st.ch,nums[0])}
+  if(a==='trama'){const b0=st.book,c0=st.ch,v0=st.ver;sel.clear();paint();refreshAct();tmFromVerses(b0,c0,nums,v0)}
 };
 
 /* anotações */
@@ -1035,9 +1037,9 @@ function openEsb(id){
   $('#shEsbB').innerHTML='<input class="inp" id="esTi" placeholder="Título" autocomplete="off"><textarea class="inp" id="esTx" rows="8" placeholder="Pontos do esboço" style="margin-top:8px;resize:none"></textarea>'
     +'<div class="grp">Versículos do esboço</div><div id="esRefs"></div>'
     +'<input class="inp" id="esRf" placeholder="Adicionar: Jo 3:16 ou Rm 12:1-2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:8px"><button class="btn" id="esAdd" style="margin-top:8px">Adicionar versículo</button>'
-    +'<div style="display:flex;gap:8px;margin-top:16px"><button class="btn p" id="esSave" style="flex:1">Salvar</button><button class="btn" id="esDel"'+(ex?'':' style="display:none"')+'>Excluir</button></div>';
+    +'<div style="display:flex;gap:8px;margin-top:16px"><button class="btn p" id="esSave" style="flex:1">Salvar</button><button class="btn" id="esDel"'+(ex?'':' style="display:none"')+'>Excluir</button></div>'+(ex?'<button class="btn" id="esTrm" style="margin-top:8px;width:100%">Levar para o Trama</button>':'');
   $('#esTi').value=ex?ex.title:'';$('#esTx').value=ex?ex.txt:'';
-  $('#esAdd').onclick=esAddRef;$('#esSave').onclick=esSave;
+  $('#esAdd').onclick=esAddRef;$('#esSave').onclick=esSave;if($('#esTrm'))$('#esTrm').onclick=()=>tmFromSketch(esCtx.id);
   $('#esDel').onclick=()=>{U.sketches=U.sketches.filter(s=>s.id!==esCtx.id);saveU();closeSheets();if($('#v-mapa').classList.contains('on'))renderMapa()};
   esRefsPaint();openSheet('esb');
 }
@@ -1749,6 +1751,7 @@ if(SYN.cfg)syncNow();
 
 applyFs();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+deepLink();
 render();
 
 /* ---------- v8: configurações do leitor e recentes ---------- */
@@ -1805,6 +1808,44 @@ function rcList(){
   const b=$('#shRefB');b.innerHTML=h;b.scrollTop=0;$('#back').onclick=bookList;
   b.querySelectorAll('[data-rc]').forEach(e=>e.onclick=()=>rcOpen(+e.dataset.rc));
   const c=$('#rcClr');if(c)c.onclick=()=>{if(confirm('Apagar todo o histórico de passagens abertas neste aparelho?')){st.rc=[];save();bookList()}}}
+
+/* ---------- v11: abrir passagem por link e levar versículos para o Trama ---------- */
+function deepLink(){try{const q=new URLSearchParams(location.search),m=/^(\d+)\.(\d+)\.(\d+)(?:-(\d+))?$/.exec(q.get('ref')||'');if(!m)return;
+  const b=+m[1],c=+m[2],v=+m[3],e=m[4]?+m[4]:v;if(!BOOKS[b]||c<1||c>BOOKS[b][2])return;
+  const vr=q.get('v');if(vr&&vinfo(vr))st.ver=vr;st.book=b;st.ch=c;hlTarget=[v,Math.max(v,e)];
+  history.replaceState(null,'',location.pathname)}catch(x){}}
+const TM={file:'trama.json'};
+const refLab=(b,c,v,e)=>BOOKS[b][1]+' '+c+':'+v+(e>v?'-'+e:'');
+async function tmGet(){const path='/repos/'+SYN.cfg.repo+'/contents/'+TM.file;const r=await GH('GET',path);
+  if(r.status===404)return {rec:{},sha:null};if(!r.ok)throw r.status;const j=await r.json();let txt;
+  if(j.content&&j.encoding==='base64')txt=b64d(j.content);else{const r2=await GH('GET',path,null,{'Accept':'application/vnd.github.raw+json'});if(!r2.ok)throw r2.status;txt=await r2.text()}
+  let d;try{d=JSON.parse(txt)}catch(e){throw 'ilegivel'}return {rec:(d&&d.rec&&typeof d.rec==='object')?d.rec:{},sha:j.sha}}
+async function tmPut(fn){for(let n=0;n<3;n++){const g=await tmGet(),res=fn(g.rec);if(!res)return null;
+  const p=await GH('PUT','/repos/'+SYN.cfg.repo+'/contents/'+TM.file,{message:'biblia '+VER+' -> trama',content:b64e(JSON.stringify({v:1,rec:g.rec})),sha:g.sha||undefined});
+  if(p.status===409||p.status===422){if(n===2)throw 409;continue}if(!p.ok)throw p.status;return res}}
+function tmNewMap(name,kids){const now=Date.now();return {id:uid(),name,cr:now,up:now,lay:'right',th:'claro',cn:'curve',cb:1,lw:2,fs:1,root:{id:uid(),t:name,c:kids},rel:[],imgs:{}}}
+async function tmTopic(b,c,v,e,ver){let t='';for(let n=v;n<=e;n++){const x=await vText(b,c,n);if(x)t+=(t?' ':'')+x}
+  const bv={b,c,v,ver};if(e>v)bv.e=e;return {id:uid(),t:refLab(b,c,v,e)+(t?' — '+t:''),c:[],bv}}
+function groups(nums){const a=[...nums].sort((x,y)=>x-y),g=[];a.forEach(n=>{const l=g[g.length-1];if(l&&n===l[1]+1)l[1]=n;else g.push([n,n])});return g}
+function tmNeed(){if(SYN.cfg)return true;toast('Ligue a sincronização em Você para usar o Trama');return false}
+async function tmSend(name,kidsFn,toId,note){const kids=await kidsFn();
+  try{const res=await tmPut(rec=>{const now=Date.now();
+      if(toId){const r=rec[toId];if(!r||!r.v)return null;const m=r.v;(m.root.c=m.root.c||[]).push(...JSON.parse(JSON.stringify(kids)));m.up=now;rec[toId]={v:m,ts:now};return m.name}
+      const m=tmNewMap(name,JSON.parse(JSON.stringify(kids)));if(note)m.root.n=note;rec[m.id]={v:m,ts:now};return m.name});
+    closeSheets();toast(res?'Enviado ao Trama: '+res:'Mapa não encontrado no Trama')}
+  catch(e){toast('Não consegui enviar: '+errTxt(e))}}
+async function tmPick(title,defName,kidsFn,note){if(!tmNeed())return;
+  const B=$('#shTrmB');B.innerHTML='<p class="msg">'+esc(title)+'</p><input class="inp" id="tmNm" autocomplete="off"><button class="btn p" id="tmNew" style="margin-top:8px;width:100%">Criar mapa novo</button><div class="grp">Ou acrescentar a um mapa do Trama</div><div id="tmLs"><p class="msg">Carregando mapas...</p></div>';
+  $('#tmNm').value=defName;openSheet('trm');
+  $('#tmNew').onclick=()=>{$('#tmNew').disabled=true;tmSend(($('#tmNm').value||defName).trim()||defName,kidsFn,null,note)};
+  try{const g=await tmGet();const L=Object.entries(g.rec).filter(([k,r])=>r&&r.v&&r.v.root).map(([k,r])=>r.v).sort((a,b)=>(b.up||0)-(a.up||0));
+    $('#tmLs').innerHTML=L.length?L.map(m=>'<button class="row" data-tm="'+esc(m.id)+'">'+esc(m.name||'Sem nome')+'<span class="go">'+(m.up?new Date(m.up).toLocaleDateString('pt-BR'):'')+'</span></button>').join(''):'<p class="msg">Nenhum mapa no Trama ainda.</p>';
+    $('#tmLs').querySelectorAll('[data-tm]').forEach(e=>e.onclick=()=>{e.disabled=true;tmSend('',kidsFn,e.dataset.tm,null)})}
+  catch(e){$('#tmLs').innerHTML='<p class="msg">Não consegui ler os mapas: '+esc(errTxt(e))+'</p>'}}
+function tmFromVerses(b,c,nums,ver){const G=groups(nums);const lab=G.map(([v,e])=>refLab(b,c,v,e)).join(', ');
+  tmPick(lab,lab,async()=>{const k=[];for(const [v,e] of G)k.push(await tmTopic(b,c,v,e,ver));return k})}
+function tmFromSketch(id){const ex=U.sketches.find(s=>s.id===id);if(!ex)return;const nm=ex.title||'Esboço';
+  tmPick('Esboço: '+nm,nm,async()=>{const k=[];for(const r of (ex.refs||[])){const [b,c,v1,v2]=r;if(BOOKS[b])k.push(await tmTopic(b,c,v1,Math.max(v1,v2||v1),st.ver))}return k},ex.txt||'')}
 </script>
 </body>
 </html>
