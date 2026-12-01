@@ -290,7 +290,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div id="act"><div class="al" id="actL"></div><div class="cols" id="cols"></div><div class="acts" id="actB"><button data-a="save">Salvar</button><button data-a="note">Anotação</button><button data-a="copy">Copiar</button><button data-a="share">Compartilhar</button><button data-a="cmp">Comparar</button><button data-a="link">Ligar</button><button data-a="trama">Trama</button></div></div>
 <div id="toast"></div>
 <div class="ov" id="ov"></div>
-<div id="tmOv"><div class="tmh"><button class="btn" id="tmBack">Voltar</button><b id="tmTi"></b><button class="btn" id="tmEd">Editar no Trama</button></div><iframe id="tmFr" title="Mapa do Trama"></iframe></div>
+<div id="tmOv"><div class="tmh"><button class="btn" id="tmBack">Voltar</button><b id="tmTi"></b><button class="btn" id="tmEd">Editar</button></div><iframe id="tmFr" title="Mapa do Trama"></iframe></div>
 <div id="rdOv"></div><div id="rdSh" role="dialog" aria-label="Configurações do Leitor"></div>
 <div class="sheet" id="shRef"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shRefT">Livros</h2><span style="width:34px"></span></div><div class="sb" id="shRefB"></div></div>
 <div class="sheet" id="shVer"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Versões</h2><span style="width:34px"></span></div><div class="sb" id="shVerB"></div></div>
@@ -307,7 +307,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v12';
+const VER='v13';
 (()=>{const f=()=>document.documentElement.style.setProperty('--H',window.innerHeight+'px');f();addEventListener('resize',f);addEventListener('orientationchange',()=>setTimeout(f,200));addEventListener('pageshow',f)})();
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
@@ -1861,7 +1861,7 @@ const tmRel=m=>m&&m.root&&(tmHasBv(m.root)||(m.fl||[]).some(tmHasBv));
 async function tmRefresh(){if(!SYN.cfg||!navigator.onLine)return false;try{const g=await tmGet();const L=Object.values(g.rec).filter(r=>r&&r.v&&tmRel(r.v)).map(r=>r.v).sort((a,b)=>(b.up||0)-(a.up||0));
   TMC={t:Date.now(),maps:L};try{localStorage.setItem('biblia.tm',JSON.stringify(TMC))}catch(e){try{localStorage.removeItem('biblia.tm')}catch(x){}}return true}catch(e){TM.err=errTxt(e);return false}}
 function tmList(box,noFetch){box.className='lst';const L=(TMC&&TMC.maps)||[];
-  box.innerHTML='<p class="msg">Mapas do Trama que têm versículos. Toque para ver; para editar, abra no Trama.</p>'+(SYN.cfg?'':'<p class="msg">Ligue a sincronização em Você para ver os mapas do Trama.</p>')
+  box.innerHTML='<p class="msg">Mapas do Trama que têm versículos. Toque para ver; dentro do mapa, Editar abre o editor completo do Trama aqui mesmo.</p>'+(SYN.cfg?'':'<p class="msg">Ligue a sincronização em Você para ver os mapas do Trama.</p>')
     +(L.length?L.map(m=>'<button class="row" data-tmv="'+esc(m.id)+'"><span style="min-width:0;flex:1"><b>'+esc(m.name||'Sem nome')+'</b><small>'+(m.up?'Alterado em '+new Date(m.up).toLocaleDateString('pt-BR'):'')+'</small></span><span class="go">ver</span></button>').join(''):(SYN.cfg?'<p class="msg">'+(TMC?'Nenhum mapa do Trama com versículo ainda. Use "Trama" ao selecionar versículos.':'Carregando...')+'</p>':''))
     +(TMC&&TMC.t?'<p class="msg" style="font-size:12px">Atualizado em '+new Date(TMC.t).toLocaleString('pt-BR')+(TM.err?' · '+esc(TM.err):'')+'</p>':'');
   box.querySelectorAll('[data-tmv]').forEach(b=>b.onclick=()=>tmView(b.dataset.tmv));
@@ -1871,13 +1871,25 @@ function tmView(id){const m=TMC&&TMC.maps.find(x=>x.id===id);if(!m)return;TMV=m;
   const fr=$('#tmFr'),u=new URL('../trama/?embed=1',location.href).href;if(fr.dataset.ok&&fr.src===u)tmPost();else{fr.dataset.ok='';fr.src=u}}
 function tmPost(){const fr=$('#tmFr');if(TMV&&fr.contentWindow)fr.contentWindow.postMessage({t:'trama-map',m:TMV},location.origin)}
 function tmClose(){$('#tmOv').classList.remove('on')}
-$('#tmBack').onclick=tmClose;
-$('#tmEd').onclick=()=>window.open(new URL('../trama/',location.href).href,'_blank');
+/* v13: editar o mapa aqui dentro, com o Trama completo (o código continua um só, no app Trama) */
+let TME=0;
+function tmEdit(){if(!TMV||!tmNeed())return;TME=1;$('#tmBack').textContent='Concluir';$('#tmEd').style.display='none';const fr=$('#tmFr');fr.dataset.ok='';fr.src=new URL('../trama/?embed=edit',location.href).href}
+function tmSib(){const d=document.createElement('div');d.style.cssText='position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';document.body.appendChild(d);const v=parseFloat(getComputedStyle(d).paddingBottom)||0;d.remove();return v}
+function tmPostEdit(){const fr=$('#tmFr');if(fr.contentWindow)fr.contentWindow.postMessage({t:'trama-edit',cfg:SYN.cfg,m:TMV,sib:tmSib()},location.origin)}
+function tmLeave(cb){if(!TME){cb();return}const fr=$('#tmFr'),bk=$('#tmBack');if(bk.disabled)return;let done=0,t=0;
+  const fin=ok=>{if(done)return;done=1;clearTimeout(t);window.removeEventListener('message',h);TME=0;bk.disabled=false;bk.textContent='Voltar';$('#tmEd').style.display='';fr.dataset.ok='';fr.src='about:blank';
+    if(!ok)toast('Alteração guardada neste aparelho; sincroniza na próxima vez que você editar aqui');
+    tmRefresh().then(r=>{if(r&&MP.mode==='t'&&$('#v-mapa').classList.contains('on'))tmList($('#mpBody'),true)});cb()};
+  const h=e=>{if(e.origin===location.origin&&e.source===fr.contentWindow&&e.data&&e.data.t==='trama-done')fin(!!e.data.ok)};
+  window.addEventListener('message',h);t=setTimeout(()=>fin(false),15000);bk.disabled=true;bk.textContent='Salvando...';
+  if(fr.contentWindow)fr.contentWindow.postMessage({t:'trama-close'},location.origin);else fin(false)}
+$('#tmBack').onclick=()=>tmLeave(tmClose);
+$('#tmEd').onclick=tmEdit;
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==$('#tmFr').contentWindow)return;const d=e.data||{};
-  if(d.t==='trama-ready'){$('#tmFr').dataset.ok='1';tmPost()}
-  else if(d.t==='trama-ref'&&d.bv){const b=d.bv;if(!BOOKS[b.b]||!(b.c>=1&&b.c<=BOOKS[b.b][2]))return;tmClose();
-    const t=document.querySelector('.tab[data-t="bible"]');if(t)t.click();if(b.ver&&vinfo(b.ver))st.ver=b.ver;go(b.b,b.c,[b.v,Math.max(b.v,b.e||b.v)])}
-  else if(d.t==='trama-open'){const m=TMC&&TMC.maps.find(x=>x.id===d.id);if(m){TMV=m;$('#tmTi').textContent=m.name||'';tmPost()}else toast('Esse mapa não tem versículos ou ainda não foi baixado')}});
+  if(d.t==='trama-ready'){$('#tmFr').dataset.ok='1';if(TME&&d.edit)tmPostEdit();else if(!TME)tmPost()}
+  else if(d.t==='trama-ref'&&d.bv){const b=d.bv;if(!BOOKS[b.b]||!(b.c>=1&&b.c<=BOOKS[b.b][2]))return;tmLeave(()=>{tmClose();
+    const t=document.querySelector('.tab[data-t="bible"]');if(t)t.click();if(b.ver&&vinfo(b.ver))st.ver=b.ver;go(b.b,b.c,[b.v,Math.max(b.v,b.e||b.v)])})}
+  else if(d.t==='trama-open'&&!TME){const m=TMC&&TMC.maps.find(x=>x.id===d.id);if(m){TMV=m;$('#tmTi').textContent=m.name||'';tmPost()}else toast('Esse mapa não tem versículos ou ainda não foi baixado')}});
 </script>
 </body>
 </html>
