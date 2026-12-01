@@ -21,20 +21,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .view.on{display:flex}
 /* barra superior */
 .top{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) 14px 8px;background:var(--bg)}
-.chip{background:var(--bg3);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;letter-spacing:.2px}
-.chip.ref{display:flex;gap:6px;align-items:center}
+.chip{white-space:nowrap;background:var(--bg3);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;letter-spacing:.2px}
+.chip.ref{display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sp{flex:1}
 .ib{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--tx)}
 .ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* leitura */
-#read{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 22px 150px}
+#read,#read2{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 22px 150px}
 .page{max-width:680px;margin:0 auto;font-family:var(--ff);font-size:var(--fs);line-height:1.72}
 .page h1{font-size:1.05em;margin:.2em 0 .7em;font-weight:700;letter-spacing:.2px}
 .page p{margin:0}
 .v sup{font-family:-apple-system,sans-serif;font-size:.6em;color:var(--tx2);margin:0 .22em 0 .1em;vertical-align:.45em;font-weight:600}
 .v.hl{background:rgba(138,180,248,.22);border-radius:3px;transition:background .6s}
 .foot{margin:34px auto 0;max-width:680px;text-align:center;font:11px/1.5 -apple-system,sans-serif;color:#6d6a68}
-.fab{position:fixed;bottom:calc(86px + var(--sab));width:42px;height:42px;border-radius:50%;background:rgba(44,42,42,.92);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.45);z-index:5}
+.fab{position:absolute;bottom:calc(86px + var(--sab));width:42px;height:42px;border-radius:50%;background:rgba(44,42,42,.92);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.45);z-index:5}
 .fab svg{width:18px;height:18px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #prev{left:14px}#next{right:14px}
 /* abas */
@@ -100,22 +100,76 @@ textarea.inp{resize:none;font-family:inherit;line-height:1.5}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chips .btn.on{background:var(--ac);color:#111;font-weight:600}
 .sw{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+
+/* v3 */
+.panes{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+#pB{display:none;border-top:1px solid var(--ln)}
+body.split #pB{display:flex}
+.top.b{padding-top:8px}
+.pn{display:none}
+body.split .pn{display:grid}
+body.split #pB.lk .pn,#pB.lk #bRef2{display:none}
+body.split .fab{display:none}
+.ib.on{color:var(--ac)}
+.ro .v{cursor:default}
+@media (min-width:700px){.panes{flex-direction:row}#pB{border-top:0;border-left:1px solid var(--ln)}.top.b{padding-top:calc(10px + var(--sat))}}
+.card{background:var(--bg2);border-radius:14px;padding:14px;margin:12px 0}
+.card h3{margin:0 0 2px;font-size:16px}
+.card .sub{font-size:12.5px;color:var(--tx2);margin:2px 0 8px}
+.bar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--ac)}
+.pr{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--ln);font-size:15px}
+.pr .lb{flex:1;text-align:left}
+.pr .lb small{display:block;color:var(--tx2);font-size:12px}
+.ck{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid #5a5757;display:grid;place-items:center;color:#111}
+.ck svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.ck.on{background:var(--ac);border-color:var(--ac)}
+.ck.on svg{opacity:1}
+.ck.pt{border-color:var(--ac)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.pbtn{display:block;margin:22px auto 0;max-width:680px;width:100%;text-align:center;background:var(--bg3);border-radius:12px;padding:11px 14px;font-size:13.5px}
+.pbtn.on{background:var(--ac);color:#111;font-weight:600}
+details{margin:14px 0}
+summary{cursor:pointer;font-size:12px;color:var(--tx2);text-transform:uppercase;letter-spacing:.6px;padding:6px 0}
+.hd{font-size:12.5px;color:var(--tx2);padding:10px 0 2px}
+select.inp{margin-bottom:8px}
+.warn{color:#f0a36b}
 </style>
 </head>
 <body>
 <div id="app">
   <section class="view on" id="v-bible">
-    <div class="top">
+   <div class="panes" id="panes">
+    <div class="pane" id="pA">
+     <div class="top">
       <button class="chip ref" id="bRef"></button>
       <button class="chip" id="bVer"></button>
       <span class="sp"></span>
+      <button class="ib pn" id="prevT" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ib pn" id="nextT" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="ib" id="bSplit" aria-label="Tela dividida"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16"/></svg></button>
       <button class="ib" id="bSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+     </div>
+     <div id="read"><div class="page" id="page"></div><div id="pbar"></div><div class="foot" id="foot"></div></div>
+     <button class="fab" id="prev" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+     <button class="fab" id="next" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <div id="read"><div class="page" id="page"></div><div class="foot" id="foot"></div></div>
-    <button class="fab" id="prev" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button class="fab" id="next" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="pane ro" id="pB">
+     <div class="top b">
+      <button class="chip" id="bVer2"></button>
+      <button class="chip ref" id="bRef2"></button>
+      <span class="sp"></span>
+      <button class="ib" id="bLink" aria-label="Acompanhar o painel de cima"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
+      <button class="ib pn" id="prev2" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ib pn" id="next2" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="ib" id="bClose" aria-label="Fechar painel">&#10005;</button>
+     </div>
+     <div id="read2"><div class="page" id="page2"></div><div class="foot" id="foot2"></div></div>
+    </div>
+   </div>
   </section>
-  <section class="view" id="v-planos"><div class="pad"><h1>Planos</h1><p class="msg">Planos de leitura com check diário, histórico e progresso chegam na v3.</p></div></section>
+  <section class="view" id="v-planos"><div class="pad" id="pl"></div></section>
   <section class="view" id="v-voce"><div class="pad">
     <h1>Ajustes</h1>
     <div class="grp">Tamanho do texto</div>
@@ -145,10 +199,11 @@ textarea.inp{resize:none;font-family:inherit;line-height:1.5}
 <div class="sheet" id="shNote"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="nT">Anotação</h2><span style="width:34px"></span></div><div class="sb"><textarea class="inp" id="nTx" rows="9" placeholder="Escreva sua anotação"></textarea><div style="display:flex;gap:10px;margin-top:12px"><button class="btn p" id="nSave">Salvar</button><button class="btn" id="nDel">Excluir</button></div></div></div>
 <div class="sheet" id="shCmp"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Comparar versões</h2><span style="width:34px"></span></div><div class="sb" id="shCmpB"></div></div>
 <div class="sheet" id="shMat"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shMatT">Meu material</h2><span style="width:34px"></span></div><div class="sb" id="shMatB"></div></div>
+<div class="sheet" id="shNew"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Novo plano</h2><span style="width:34px"></span></div><div class="sb" id="shNewB"></div></div>
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v2';
+const VER='v3';
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
  {id:'nvi',ab:'NVI',nm:'Nova Versão Internacional',nt:'Edição do repositório (texto mais antigo que a NVI atual)'},
@@ -167,6 +222,7 @@ const vinfo=id=>VERS.find(v=>v.id===id);
 
 let st={ver:'nvi',book:42,ch:1,fs:20,ff:'ch'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('biblia.st')||'{}'))}catch(e){}
+const sp=st.sp=Object.assign({on:false,link:true,book:42,ch:1,ver:'arc'},st.sp||{});
 const save=()=>{try{localStorage.setItem('biblia.st',JSON.stringify(st))}catch(e){}};
 
 /* ---------- armazenamento (IndexedDB) ---------- */
@@ -179,23 +235,27 @@ const idbKeys=()=>idbOp('readonly',s=>s.getAllKeys());
 
 const mem={};      // id -> [livro][capitulo][versiculo]
 const normMem={};  // id -> versículos normalizados (busca)
-async function getVer(id,show){
-  if(mem[id])return mem[id];
-  let d=null;
-  try{d=await idbGet(id)}catch(e){}
-  if(!d){
-    if(show)spin('Baixando '+vinfo(id).ab+' (cerca de 4 MB)...');
-    try{
-      const r=await fetch(BASE+id+'.json');
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      let t=await r.text(); if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
-      const j=JSON.parse(t);
-      if(j.length!==66)throw new Error('estrutura inesperada');
-      d=j.map(b=>b.chapters);
-      try{await idbPut(id,d)}catch(e){}
-    }finally{spin(null)}
-  }
-  mem[id]=d;return d;
+const pend={};let spinN=0;
+function getVer(id,show){
+  if(mem[id])return Promise.resolve(mem[id]);
+  if(pend[id])return pend[id];
+  return pend[id]=(async()=>{
+    let d=null;
+    try{d=await idbGet(id)}catch(e){}
+    if(!d){
+      if(show){spinN++;spin('Baixando '+vinfo(id).ab+' (cerca de 4 MB)...')}
+      try{
+        const r=await fetch(BASE+id+'.json');
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        let t=await r.text(); if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+        const j=JSON.parse(t);
+        if(j.length!==66)throw new Error('estrutura inesperada');
+        d=j.map(b=>b.chapters);
+        try{await idbPut(id,d)}catch(e){}
+      }finally{if(show&&--spinN===0)spin(null)}
+    }
+    mem[id]=d;return d;
+  })().finally(()=>{delete pend[id]});
 }
 function spin(t){const s=$('#spin');if(t){$('#spinT').textContent=t;s.classList.add('on')}else s.classList.remove('on')}
 
@@ -207,52 +267,59 @@ async function render(){
   const b=BOOKS[st.book];
   $('#bRef').innerHTML=esc(b[1])+' '+st.ch;
   $('#bVer').textContent=vinfo(st.ver).ab;
+  if(sp.on&&sp.link){sp.book=st.book;sp.ch=st.ch;renderB()}
   let d;
   try{d=await getVer(st.ver,true)}catch(e){
     $('#page').innerHTML='<p class="msg">Não consegui baixar esta versão ('+esc(e.message)+'). Conecte-se à internet ou escolha uma versão já baixada.</p>';return}
   if(my!==rid)return;
   const vs=d[st.book][st.ch-1]||[];
-  curVs=vs;paint();
+  curVs=vs;paint();planBar();
   $('#foot').textContent=vinfo(st.ver).nm+'. Texto de repositório aberto, para uso pessoal; os direitos pertencem aos respectivos detentores.';
   const r=$('#read');r.scrollTop=0;
   if(hlTarget){
     const [a,z]=hlTarget;hlTarget=null;
     let first=null;
-    for(let n=a;n<=z;n++){const el=$('.v[data-n="'+n+'"]');if(el){el.classList.add('hl');first=first||el}}
+    for(let n=a;n<=z;n++){const el=$('#page .v[data-n="'+n+'"]');if(el){el.classList.add('hl');first=first||el}}
     if(first)first.scrollIntoView({block:'center'});
-    setTimeout(()=>document.querySelectorAll('.v.hl').forEach(e=>e.classList.remove('hl')),2500);
+    setTimeout(()=>document.querySelectorAll('#page .v.hl').forEach(e=>e.classList.remove('hl')),2500);
   }
   save();
 }
 function go(book,ch,vr){
   st.book=book;st.ch=ch;hlTarget=vr||null;render();
 }
-function step(dir){
-  let b=st.book,c=st.ch+dir;
-  if(c<1){if(b===0)return;b--;c=BOOKS[b][2]}
-  else if(c>BOOKS[b][2]){if(b===65)return;b++;c=1}
-  go(b,c);
+function nav(o,dir){
+  let b=o.book,c=o.ch+dir;
+  if(c<1){if(b===0)return null;b--;c=BOOKS[b][2]}
+  else if(c>BOOKS[b][2]){if(b===65)return null;b++;c=1}
+  return {b,c};
 }
-$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+function step(dir){const r=nav(st,dir);if(r)go(r.b,r.c)}
+$('#prev').onclick=$('#prevT').onclick=()=>step(-1);$('#next').onclick=$('#nextT').onclick=()=>step(1);
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   if(!$('#v-bible').classList.contains('on')||$('#ov').classList.contains('on'))return;
   if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
 });
-let tx=0,ty=0;
-$('#read').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-$('#read').addEventListener('touchend',e=>{
-  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
-  if(Math.abs(dx)>90&&Math.abs(dy)<45)step(dx<0?1:-1);
-},{passive:true});
+function swipe(el,fn){
+  let tx=0,ty=0;
+  el.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>90&&Math.abs(dy)<45)fn(dx<0?1:-1);
+  },{passive:true});
+}
+swipe($('#read'),step);swipe($('#read2'),d=>stepB(d));
 
 /* ---------- folhas ---------- */
-const sheets={ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat'};
+const sheets={ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew'};
 function openSheet(k){$('#ov').classList.add('on');for(const s of Object.values(sheets))$(s).classList.remove('on');$(sheets[k]).classList.add('on')}
 function closeSheets(){$('#ov').classList.remove('on');for(const s of Object.values(sheets))$(s).classList.remove('on')}
 $('#ov').onclick=closeSheets;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
 
+let tgt='A';
+const tcur=()=>tgt==='B'?sp:st;
 function bookList(){
   $('#shRefT').textContent='Livros';
   const row=(i)=>'<button class="row" data-b="'+i+'">'+esc(BOOKS[i][1])+'<span class="go">'+BOOKS[i][2]+'</span></button>';
@@ -260,30 +327,33 @@ function bookList(){
   h+='<div class="grp">Novo Testamento</div>';for(let i=39;i<66;i++)h+=row(i);
   const b=$('#shRefB');b.innerHTML=h;b.scrollTop=0;
   b.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>chapGrid(+e.dataset.b));
-  const cur=b.querySelector('[data-b="'+st.book+'"]');if(cur)setTimeout(()=>cur.scrollIntoView({block:'center'}),0);
+  const cur=b.querySelector('[data-b="'+tcur().book+'"]');if(cur)setTimeout(()=>cur.scrollIntoView({block:'center'}),0);
 }
 function chapGrid(i){
   $('#shRefT').textContent=BOOKS[i][1];
   let h='<button class="btn" id="back" style="margin:6px 0">Livros</button><div class="grid">';
-  for(let c=1;c<=BOOKS[i][2];c++)h+='<button data-c="'+c+'" class="'+(i===st.book&&c===st.ch?'cur':'')+'">'+c+'</button>';
+  for(let c=1;c<=BOOKS[i][2];c++)h+='<button data-c="'+c+'" class="'+(i===tcur().book&&c===tcur().ch?'cur':'')+'">'+c+'</button>';
   const b=$('#shRefB');b.innerHTML=h+'</div>';b.scrollTop=0;
   $('#back').onclick=bookList;
-  b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{closeSheets();go(i,+e.dataset.c)});
+  b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{closeSheets();if(tgt==='B')goB(i,+e.dataset.c);else go(i,+e.dataset.c)});
 }
-$('#bRef').onclick=()=>{bookList();openSheet('ref')};
+$('#bRef').onclick=()=>{tgt='A';bookList();openSheet('ref')};
+$('#bRef2').onclick=()=>{tgt='B';bookList();openSheet('ref')};
 
 async function verList(){
   let have=[];try{have=await idbKeys()}catch(e){}
   $('#shVerB').innerHTML='<div class="grp">Português (Brasil)</div>'+VERS.map(v=>
-    '<button class="row" data-v="'+v.id+'"><span class="badge">'+v.ab+'</span><span>'+esc(v.nm)+(v.nt?'<small>'+esc(v.nt)+'</small>':'')+'</span><span class="go">'+(v.id===st.ver?'em uso':have.includes(v.id)?'baixada':'baixar')+'</span></button>').join('')
+    '<button class="row" data-v="'+v.id+'"><span class="badge">'+v.ab+'</span><span>'+esc(v.nm)+(v.nt?'<small>'+esc(v.nt)+'</small>':'')+'</span><span class="go">'+(v.id===tcur().ver?'em uso':have.includes(v.id)?'baixada':'baixar')+'</span></button>').join('')
     +'<p class="msg">BKJ e BKJA não estão disponíveis em fontes gratuitas. Cada versão baixada ocupa cerca de 4 MB no aparelho.</p>';
   document.querySelectorAll('#shVerB [data-v]').forEach(e=>e.onclick=async()=>{
     const id=e.dataset.v;closeSheets();
+    if(tgt==='B'){sp.ver=id;renderB();return}
     const prev=st.ver;st.ver=id;
     try{await render()}catch(x){st.ver=prev;render()}
   });
 }
-$('#bVer').onclick=()=>{verList();openSheet('ver')};
+$('#bVer').onclick=()=>{tgt='A';verList();openSheet('ver')};
+$('#bVer2').onclick=()=>{tgt='B';verList();openSheet('ver')};
 
 /* ---------- busca ---------- */
 const alias={};
@@ -342,6 +412,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   sel.clear();wsel=null;paint();refreshAct();
   const b=t.dataset.t==='bible';$('#prev').style.display=$('#next').style.display=b?'':'none';
   if(t.dataset.t==='voce')setList();
+  if(t.dataset.t==='planos')renderPlans();
 });
 function applyFs(){document.documentElement.style.setProperty('--fs',st.fs+'px');document.documentElement.style.setProperty('--ff',FF[st.ff]||FF.ch)}
 $('#fs').value=st.fs;$('#fs').oninput=e=>{st.fs=+e.target.value;applyFs();save()};
@@ -371,20 +442,22 @@ function rng(nums){nums=[...nums].sort((a,b)=>a-b);const o=[];let i=0;while(i<nu
 const refS=(b,c,nums)=>BOOKS[b][1]+' '+c+(nums&&(nums.length||nums.size)?':'+rng(nums):'');
 const seq=(a,z)=>Array.from({length:z-a+1},(_,i)=>a+i);
 
-function verseHTML(t,i){
-  const n=i+1,b=st.book,c=st.ch;
+function verseHTML(t,i,Q,ro){
+  Q=Q||st;
+  const n=i+1,b=Q.book,c=Q.ch;
   const vh=U.hl.find(h=>h.k==='v'&&h.b===b&&h.c===c&&h.v===n);
-  const ws=U.hl.filter(h=>h.k==='w'&&h.b===b&&h.c===c&&h.v===n&&h.ver===st.ver&&t.slice(h.s,h.e)===h.t).sort((x,y)=>x.s-y.s);
+  const ws=U.hl.filter(h=>h.k==='w'&&h.b===b&&h.c===c&&h.v===n&&h.ver===Q.ver&&t.slice(h.s,h.e)===h.t).sort((x,y)=>x.s-y.s);
   let body='',pos=0;
   for(const w of ws){if(w.s<pos)continue;body+=esc(t.slice(pos,w.s))+'<span class="hw c'+w.col+'">'+esc(t.slice(w.s,w.e))+'</span>';pos=w.e}
   body+=esc(t.slice(pos));
-  const mk=U.notes.filter(x=>x.b===b&&x.c===c&&x.v2===n).map(x=>'<i class="nt" data-id="'+x.id+'"></i>').join('');
+  const mk=ro?'':U.notes.filter(x=>x.b===b&&x.c===c&&x.v2===n).map(x=>'<i class="nt" data-id="'+x.id+'"></i>').join('');
   return '<span class="v'+(vh?' c'+vh.col:'')+'" data-n="'+n+'"><sup>'+n+'</sup><span class="t">'+body+'</span>'+mk+'</span> ';
 }
 function paint(){
   if(!curVs.length)return;
-  $('#page').innerHTML='<h1>'+esc(BOOKS[st.book][1])+' '+st.ch+'</h1><p>'+curVs.map(verseHTML).join('')+'</p>';
-  sel.forEach(n=>{const e=$('.v[data-n="'+n+'"]');if(e)e.classList.add('sel')});
+  $('#page').innerHTML='<h1>'+esc(BOOKS[st.book][1])+' '+st.ch+'</h1><p>'+curVs.map((t,i)=>verseHTML(t,i)).join('')+'</p>';
+  sel.forEach(n=>{const e=$('#page .v[data-n="'+n+'"]');if(e)e.classList.add('sel')});
+  paintB();
 }
 function refreshAct(){
   const a=$('#act');
@@ -416,7 +489,7 @@ function captureSel(){
   const r=s.getRangeAt(0),el=n=>n.nodeType===3?n.parentElement:n;
   const a=el(r.startContainer),z=el(r.endContainer);
   const va=a&&a.closest&&a.closest('.v'),vz=z&&z.closest&&z.closest('.v');
-  if(!va||va!==vz)return null;
+  if(!va||va!==vz||!va.closest('#page'))return null;
   const t=va.querySelector('.t');
   if(!t||!t.contains(r.startContainer)||!t.contains(r.endContainer))return null;
   const pre=document.createRange();pre.selectNodeContents(t);pre.setEnd(r.startContainer,r.startOffset);
@@ -522,6 +595,241 @@ async function matOpen(kind){
   box.innerHTML=rows.length?rows.map((r,i)=>'<button class="res" data-i="'+i+'">'+r.h+'</button>').join(''):'<p class="msg">Nada aqui ainda.</p>';
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const g=rows[+b.dataset.i].g;closeSheets();document.querySelector('.tab[data-t=bible]').click();go(g[0],g[1],[g[2],g[3]])});
 }
+
+/* ---------- v3: tela dividida ---------- */
+let rid2=0,curVs2=[];
+async function renderB(){
+  if(!sp.on)return;
+  const my=++rid2;
+  $('#bVer2').textContent=vinfo(sp.ver).ab;
+  $('#bRef2').textContent=BOOKS[sp.book][1]+' '+sp.ch;
+  let d;
+  try{d=await getVer(sp.ver,true)}catch(e){
+    curVs2=[];$('#page2').innerHTML='<p class="msg">Não consegui baixar esta versão ('+esc(e.message)+').</p>';return}
+  if(my!==rid2)return;
+  curVs2=d[sp.book][sp.ch-1]||[];
+  paintB();
+  $('#foot2').textContent=vinfo(sp.ver).nm;
+  $('#read2').scrollTop=0;
+  save();
+}
+function paintB(){
+  if(!sp.on||!curVs2.length)return;
+  $('#page2').innerHTML='<h1>'+esc(BOOKS[sp.book][1])+' '+sp.ch+'</h1><p>'+curVs2.map((t,i)=>verseHTML(t,i,sp,true)).join('')+'</p>';
+}
+function applySplit(){
+  document.body.classList.toggle('split',!!sp.on);
+  $('#bSplit').classList.toggle('on',!!sp.on);
+  $('#pB').classList.toggle('lk',!!sp.link);
+  $('#bLink').classList.toggle('on',!!sp.link);
+  $('#bRef2').textContent=BOOKS[sp.book][1]+' '+sp.ch;
+}
+function goB(b,c){sp.book=b;sp.ch=c;sp.link=false;applySplit();renderB()}
+function stepB(dir){const r=nav(sp,dir);if(r)goB(r.b,r.c)}
+$('#prev2').onclick=()=>stepB(-1);$('#next2').onclick=()=>stepB(1);
+$('#bSplit').onclick=async()=>{
+  sp.on=!sp.on;
+  if(sp.on){
+    sp.link=true;sp.book=st.book;sp.ch=st.ch;
+    let have=[];try{have=await idbKeys()}catch(e){}
+    const o=VERS.find(v=>v.id!==st.ver&&have.includes(v.id));
+    sp.ver=o?o.id:st.ver;
+  }else{curVs2=[]}
+  sel.clear();wsel=null;refreshAct();paint();
+  applySplit();if(sp.on)renderB();save();
+};
+$('#bClose').onclick=()=>{sp.on=false;curVs2=[];applySplit();save()};
+$('#bLink').onclick=()=>{
+  sp.link=!sp.link;
+  if(sp.link){sp.book=st.book;sp.ch=st.ch;renderB()}
+  applySplit();save();
+};
+
+/* ---------- v3: planos de leitura ---------- */
+let P={plans:[]};
+try{Object.assign(P,JSON.parse(localStorage.getItem('biblia.p')||'{}'))}catch(e){}
+if(!Array.isArray(P.plans))P.plans=[];
+const saveP=()=>{try{localStorage.setItem('biblia.p',JSON.stringify(P))}catch(e){toast('Não consegui salvar no aparelho')}};
+const ck=(b,c)=>b*1000+c;
+const ckB=k=>Math.floor(k/1000),ckC=k=>k%1000;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dnum=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const todayN=()=>dnum(ymd(new Date()));
+function chaptersOf(b1,b2){const a=[];for(let b=b1;b<=b2;b++)for(let c=1;c<=BOOKS[b][2];c++)a.push(ck(b,c));return a}
+const TPL=[
+ {id:'ano',nm:'Bíblia em 1 ano',ds:'1.189 capítulos em 365 dias, na ordem dos livros',chs:()=>chaptersOf(0,65),days:365},
+ {id:'at',nm:'Antigo Testamento em 1 ano',ds:'929 capítulos em 365 dias',chs:()=>chaptersOf(0,38),days:365},
+ {id:'nt90',nm:'Novo Testamento em 90 dias',ds:'260 capítulos, cerca de 3 por dia',chs:()=>chaptersOf(39,65),days:90},
+ {id:'ev30',nm:'Evangelhos em 30 dias',ds:'Mateus, Marcos, Lucas e João: 89 capítulos',chs:()=>chaptersOf(39,42),days:30},
+ {id:'sl30',nm:'Salmos em 30 dias',ds:'150 capítulos, 5 por dia',chs:()=>chaptersOf(18,18),days:30},
+ {id:'pv31',nm:'Provérbios em 31 dias',ds:'1 capítulo por dia',chs:()=>chaptersOf(19,19),days:31}
+];
+function chLab(keys){
+  const out=[];let i=0;
+  while(i<keys.length){
+    const b=ckB(keys[i]);let j=i;
+    while(j+1<keys.length&&ckB(keys[j+1])===b&&keys[j+1]===keys[j]+1)j++;
+    out.push(BOOKS[b][1]+' '+(j>i?ckC(keys[i])+'-'+ckC(keys[j]):ckC(keys[i])));i=j+1;
+  }
+  return out.join(', ');
+}
+const dayChs=(p,i)=>p.chs.slice(Math.floor(i*p.chs.length/p.days),Math.floor((i+1)*p.chs.length/p.days));
+const doneSet=p=>new Set(p.log.map(x=>x[0]));
+const curDay=p=>todayN()-dnum(p.start);
+function pstat(p){const n=p.chs.length,d=doneSet(p).size;return {n,d,pct:n?Math.floor(d*100/n):0}}
+function streak(p){
+  const ds=new Set();p.log.forEach(x=>ds.add(ymd(new Date(x[1]))));
+  const d=new Date();if(!ds.has(ymd(d)))d.setDate(d.getDate()-1);
+  let n=0;while(ds.has(ymd(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function behind(p){
+  const cd=curDay(p);if(cd<0)return [];
+  const upto=Math.floor((Math.min(cd,p.days-1)+1)*p.chs.length/p.days);
+  const ds=doneSet(p);return p.chs.slice(0,upto).filter(k=>!ds.has(k));
+}
+function createPlan(name,chs,days){
+  days=Math.max(1,Math.min(days|0||1,chs.length));
+  const p={id:uid(),name,start:ymd(new Date()),days,chs,log:[]};
+  P.plans.push(p);saveP();return p;
+}
+function toggleCh(p,k){
+  if(doneSet(p).has(k))p.log=p.log.filter(x=>x[0]!==k);
+  else p.log.push([k,Date.now()]);
+  saveP();
+}
+let pcur=null,pdel=null;
+const CKI='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+function chRow(p,k,ds,sub){
+  const on=ds.has(k);
+  return '<div class="pr"><button class="ck'+(on?' on':'')+'" data-ck="'+p.id+'|'+k+'" aria-label="Marcar lido">'+CKI+'</button><button class="lb" data-go="'+k+'">'+esc(BOOKS[ckB(k)][1]+' '+ckC(k))+(sub?'<small>'+esc(sub)+'</small>':'')+'</button></div>';
+}
+function renderPlans(){
+  const box=$('#pl');
+  const p=pcur&&P.plans.find(x=>x.id===pcur);
+  if(pcur&&!p)pcur=null;
+  box.innerHTML=p?planDetail(p):planHome();
+}
+function todayInfo(p){
+  const cd=curDay(p);
+  if(cd<0)return 'Começa em '+(-cd)+' dia'+(cd<-1?'s':'');
+  if(cd>=p.days)return 'Prazo de '+p.days+' dias encerrado';
+  return 'Dia '+(cd+1)+' de '+p.days;
+}
+function planHome(){
+  let h='<h1>Planos</h1>';
+  const all=new Set();P.plans.forEach(p=>p.log.forEach(x=>all.add(ymd(new Date(x[1])))));
+  if(P.plans.length){
+    const d=new Date();if(!all.has(ymd(d)))d.setDate(d.getDate()-1);
+    let n=0;while(all.has(ymd(d))){n++;d.setDate(d.getDate()-1)}
+    if(n)h+='<p class="msg" style="padding-top:0">Sequência de leitura: '+n+' dia'+(n>1?'s':'')+'</p>';
+  }
+  h+=P.plans.map(p=>{
+    const s=pstat(p),cd=curDay(p),ds=doneSet(p),bh=behind(p);
+    let rows='';
+    if(cd>=0&&cd<p.days)rows=dayChs(p,cd).map(k=>chRow(p,k,ds)).join('');
+    return '<div class="card"><button style="display:block;width:100%;text-align:left" data-open="'+p.id+'"><h3>'+esc(p.name)+'</h3><div class="sub">'+esc(todayInfo(p))+' · '+s.d+' de '+s.n+' capítulos · '+s.pct+'%</div><div class="bar"><i style="width:'+s.pct+'%"></i></div></button>'
+      +(bh.length&&cd>=0?'<div class="sub warn" style="margin:4px 0">'+bh.length+' capítulo'+(bh.length>1?'s':'')+' atrasado'+(bh.length>1?'s':'')+'</div>':'')
+      +(cd>=0&&cd<p.days?'<div class="hd">Hoje</div>'+(rows||'<div class="sub">Nada para hoje.</div>'):'')+'</div>';
+  }).join('');
+  if(!P.plans.length)h+='<p class="msg">Nenhum plano ainda. Crie um para marcar os capítulos lidos a cada dia.</p>';
+  h+='<button class="btn p" data-new="1" style="margin-top:8px">Novo plano</button>';
+  return h;
+}
+function planDetail(p){
+  const s=pstat(p),cd=curDay(p),ds=doneSet(p),bh=behind(p),st_=streak(p);
+  let h='<button class="btn" data-back="1" style="margin-bottom:12px">Planos</button><h1 style="margin-bottom:4px">'+esc(p.name)+'</h1>';
+  h+='<div class="big">'+s.pct+'%</div><div class="bar"><i style="width:'+s.pct+'%"></i></div>';
+  h+='<p class="msg" style="padding:6px 0">'+s.d+' de '+s.n+' capítulos lidos · '+esc(todayInfo(p))+(st_?' · sequência de '+st_+' dia'+(st_>1?'s':''):'')+'</p>';
+  if(s.d===s.n&&s.n)h+='<p class="msg">Plano concluído.</p>';
+  if(cd>=0&&cd<p.days){
+    h+='<div class="grp">Hoje</div>'+dayChs(p,cd).map(k=>chRow(p,k,ds)).join('');
+  }
+  const late=bh.filter(k=>!(cd>=0&&cd<p.days&&dayChs(p,cd).includes(k)));
+  if(late.length){
+    h+='<div class="grp warn">Atrasados ('+late.length+')</div>'+late.slice(0,8).map(k=>chRow(p,k,ds)).join('');
+    if(late.length>8)h+='<p class="msg">e mais '+(late.length-8)+' capítulos. Conforme você marca, os próximos aparecem aqui.</p>';
+  }
+  if(cd<0||cd<p.days-1){
+    const a=Math.max(cd+1,0),z=Math.min(a+2,p.days);
+    h+='<div class="grp">Próximos dias</div>';
+    for(let i=a;i<z;i++)h+='<div class="pr"><div class="lb"><small>Dia '+(i+1)+'</small>'+esc(chLab(dayChs(p,i)))+'</div></div>';
+  }
+  h+='<details><summary>Todos os dias ('+p.days+')</summary>';
+  for(let i=0;i<p.days;i++){
+    const ks=dayChs(p,i),n=ks.filter(k=>ds.has(k)).length;
+    h+='<div class="pr"><button class="ck'+(n===ks.length&&ks.length?' on':n?' pt':'')+'" data-day="'+p.id+'|'+i+'" aria-label="Marcar o dia">'+CKI+'</button><button class="lb" data-go="'+ks[0]+'"><small>Dia '+(i+1)+(i===cd?' · hoje':'')+'</small>'+esc(chLab(ks))+'</button></div>';
+  }
+  h+='</details>';
+  const by={};p.log.forEach(x=>{const d=ymd(new Date(x[1]));(by[d]=by[d]||[]).push(x[0])});
+  const dates=Object.keys(by).sort().reverse();
+  h+='<details><summary>Histórico ('+p.log.length+')</summary>';
+  h+=dates.length?dates.map(d=>{
+    const dt=new Date(d+'T12:00:00');
+    return '<div class="pr"><div class="lb"><small>'+esc(dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}))+'</small>'+esc(chLab(by[d].slice().sort((a,b)=>a-b)))+'</div></div>';
+  }).join(''):'<p class="msg">Nada marcado ainda.</p>';
+  h+='</details>';
+  h+='<button class="btn" data-del="'+p.id+'" style="margin-top:18px">'+(pdel===p.id?'Toque de novo para excluir':'Excluir plano')+'</button>';
+  return h;
+}
+$('#pl').addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-ck],[data-go],[data-day],[data-new],[data-back],[data-del]');if(!t)return;
+  const D=t.dataset;
+  if(D.open){pcur=D.open;pdel=null;renderPlans();$('#pl').scrollTop=0;return}
+  if(D.back){pcur=null;pdel=null;renderPlans();return}
+  if(D.new){newPlanSheet();return}
+  if(D.go){const k=+D.go;document.querySelector('.tab[data-t=bible]').click();go(ckB(k),ckC(k));return}
+  if(D.ck){const [id,k]=D.ck.split('|');const p=P.plans.find(x=>x.id===id);if(!p)return;toggleCh(p,+k);renderPlans();return}
+  if(D.day){
+    const [id,i]=D.day.split('|');const p=P.plans.find(x=>x.id===id);if(!p)return;
+    const ks=dayChs(p,+i),ds=doneSet(p);
+    if(ks.every(k=>ds.has(k)))p.log=p.log.filter(x=>!ks.includes(x[0]));
+    else ks.forEach(k=>{if(!ds.has(k))p.log.push([k,Date.now()])});
+    saveP();const dt=$('#pl details');const open=dt&&dt.open;renderPlans();if(open){const d2=$('#pl details');if(d2)d2.open=true}
+    return;
+  }
+  if(D.del){
+    if(pdel===D.del){P.plans=P.plans.filter(x=>x.id!==D.del);saveP();pdel=null;pcur=null;toast('Plano excluído')}
+    else pdel=D.del;
+    renderPlans();
+  }
+});
+function newPlanSheet(){
+  const opts=BOOKS.map((b,i)=>'<option value="'+i+'">'+esc(b[1])+'</option>').join('');
+  $('#shNewB').innerHTML='<div class="grp">Modelos</div>'+TPL.map(t=>'<button class="row" data-tpl="'+t.id+'"><span>'+esc(t.nm)+'<small>'+esc(t.ds)+'</small></span></button>').join('')
+    +'<div class="grp">Personalizado</div><label class="msg" style="display:block;padding:4px 2px">De</label><select class="inp" id="cA">'+opts+'</select><label class="msg" style="display:block;padding:4px 2px">Até</label><select class="inp" id="cB">'+opts+'</select><label class="msg" style="display:block;padding:4px 2px">Em quantos dias</label><input class="inp" id="cD" type="number" inputmode="numeric" min="1" value="30"><button class="btn p" id="cGo" style="margin-top:12px">Criar plano</button><p class="msg" id="cMsg"></p>';
+  openSheet('newp');
+  $('#shNewB').querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{
+    const t=TPL.find(x=>x.id===b.dataset.tpl);
+    const p=createPlan(t.nm,t.chs(),t.days);closeSheets();pcur=p.id;renderPlans();$('#pl').scrollTop=0;
+  });
+  $('#cA').value='39';$('#cB').value='39';
+  $('#cGo').onclick=()=>{
+    let a=+$('#cA').value,b=+$('#cB').value,d=parseInt($('#cD').value,10);
+    if(a>b)[a,b]=[b,a];
+    if(!(d>=1)){$('#cMsg').textContent='Informe o número de dias.';return}
+    const chs=chaptersOf(a,b);
+    if(d>chs.length){$('#cMsg').textContent='Máximo de '+chs.length+' dias para este trecho (1 capítulo por dia).';return}
+    const nm=(a===b?BOOKS[a][1]:BOOKS[a][1]+' a '+BOOKS[b][1])+' em '+d+' dias';
+    const p=createPlan(nm,chs,d);closeSheets();pcur=p.id;renderPlans();$('#pl').scrollTop=0;
+  };
+}
+/* botão "marcar lido" ao fim do capítulo */
+function planBar(){
+  const k=ck(st.book,st.ch);
+  const ps=P.plans.filter(p=>p.chs.includes(k));
+  $('#pbar').innerHTML=ps.map(p=>{
+    const on=doneSet(p).has(k);
+    return '<button class="pbtn'+(on?' on':'')+'" data-pk="'+p.id+'">'+(on?'Lido':'Marcar como lido')+' · '+esc(p.name)+'</button>';
+  }).join('');
+}
+$('#pbar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pk]');if(!b)return;
+  const p=P.plans.find(x=>x.id===b.dataset.pk);if(!p)return;
+  toggleCh(p,ck(st.book,st.ch));planBar();
+});
+
+applySplit();if(sp.on)renderB();
 
 applyFs();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
