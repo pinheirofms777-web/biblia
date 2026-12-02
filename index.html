@@ -307,7 +307,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v16';
+const VER='v17';
 (()=>{const f=()=>document.documentElement.style.setProperty('--H',window.innerHeight+'px');f();addEventListener('resize',f);addEventListener('orientationchange',()=>setTimeout(f,200));addEventListener('pageshow',f)})();
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
@@ -1226,6 +1226,10 @@ function spot(par,i){
 /* tela */
 const MP={mode:'c',center:null,card:null,P:null,G:null,ed:[],linkFrom:null,imgParent:null,vwOK:false};
 const VW={x:0,y:0,k:1};
+/* posições arrastadas no Graph View e no Mapa mental: só neste aparelho, não sincronizam (o Canvas segue com posições próprias) */
+let MV={};try{MV=JSON.parse(localStorage.getItem('biblia.mv')||'{}')||{}}catch(e){MV={}}
+const saveMV=()=>{try{localStorage.setItem('biblia.mv',JSON.stringify(MV))}catch(e){}};
+const mvKey=()=>MP.mode==='m'?'m|'+MP.center:'g';
 function mpSeg(){
   $('#mpSeg').innerHTML=[['c','Canvas'],['g','Graph View'],['m','Mapa mental'],['e','Esboços'],['t','Trama']].map(x=>'<button class="btn'+(MP.mode===x[0]?' on':'')+'" data-mm="'+x[0]+'">'+x[1]+'</button>').join('');
   $('#mpSeg').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{MP.mode=b.dataset.mm;MP.card=null;MP.linkFrom=null;MP.vwOK=false;renderMapa()});
@@ -1246,7 +1250,7 @@ function nodeSVG(n,p,k){
   }else{
     const f=n.t==='e'?'#f0a36b':(isC?'#8ab4f8':'#cfd3da');
     b=(n.t==='e'?'<rect x="-9" y="-9" width="18" height="18" rx="3" fill="'+f+'"/>':'<circle r="'+(isC?11:9)+'" fill="'+f+'"/>')
-      +'<circle r="24" fill="transparent"/><text y="'+(isC?27:24)+'" text-anchor="middle" font-size="12.5" fill="#e8e6e3" stroke="#161515" stroke-width="3" paint-order="stroke">'+esc(snip(n.lab,22))+'</text>';
+      +'<circle r="24" fill="transparent"/><text y="'+(isC?27:24)+'" text-anchor="middle" font-size="12.5" fill="#e8e6e3" stroke="#161515" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke">'+esc(snip(n.lab,22))+'</text>';
   }
   return '<g class="nd'+(MP.card===k?' sel':'')+'" data-k="'+esc(k)+'" transform="translate('+p.x.toFixed(1)+','+p.y.toFixed(1)+')">'+b+'</g>';
 }
@@ -1271,6 +1275,7 @@ function renderMapa(keep){
       if(!MP.center||!G.nodes.has(MP.center)){let best=null,bd=-1;G.nodes.forEach((n,k)=>{if(G.adj[k].length>bd){bd=G.adj[k].length;best=k}});MP.center=best}
       P=layoutRadial(G,MP.center);
     }else P=layoutForce(G);
+    const o=MV[mvKey()];if(o)for(const k in o)if(P[k])P[k]={x:o[k][0],y:o[k][1]};
   }
   MP.P=P;
   const ed=G.edges.filter(e=>P[e.a]&&P[e.z]);MP.ed=ed;
@@ -1282,7 +1287,7 @@ function renderMapa(keep){
   s+='</g><g>';
   Object.keys(P).forEach(k=>{s+=nodeSVG(G.nodes.get(k),P[k],k)});
   s+='</g></g></svg><div class="cb"><button class="btn" id="cbW">+ Palavra</button><button class="btn" id="cbI">+ Imagem</button><button class="btn" id="cbV">+ Versículo</button></div>'
-    +'<div class="zb"><button class="btn" id="zIn" aria-label="Aproximar">+</button><button class="btn" id="zOut" aria-label="Afastar">&minus;</button><button class="btn" id="zFit">Ajustar</button></div>'
+    +'<div class="zb"><button class="btn" id="zIn" aria-label="Aproximar">+</button><button class="btn" id="zOut" aria-label="Afastar">&minus;</button><button class="btn" id="zFit">Ajustar</button>'+(MP.mode==='c'?'':'<button class="btn" id="zRe">Reorganizar</button>')+'</div>'
     +(G.nodes.size?'':'<p class="msg mpe">'+(MP.mode==='c'?'Canvas vazio. Adicione palavras, imagens e versículos e ligue tudo entre si: toque num item e escolha "Ligar a outro".':'Nada para mostrar. Crie itens no Canvas ou ligue versículos na leitura.')+'</p>')
     +'<div id="ndCard"></div>';
   box.innerHTML=s;
@@ -1310,14 +1315,15 @@ function fitVW(){
 }
 function zoomAt(px,py,k2){k2=clampN(k2,.08,4);VW.x=px-(px-VW.x)*k2/VW.k;VW.y=py-(py-VW.y)*k2/VW.k;VW.k=k2;applyVW()}
 function bindGraph(){
-  const svg=$('#gsv'),box=$('#mpBody'),PT=new Map(),edit=MP.mode==='c',LN={};let GS=null;
+  const svg=$('#gsv'),box=$('#mpBody'),PT=new Map(),edit=true,LN={};let GS=null;
   svg.querySelectorAll('line[data-ea]').forEach(l=>{(LN[l.dataset.ea]=LN[l.dataset.ea]||[]).push(l);(LN[l.dataset.ez]=LN[l.dataset.ez]||[]).push(l)});
   const pt=e=>{const r=svg.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
   $('#zIn').onclick=()=>zoomAt(box.clientWidth/2,box.clientHeight/2,VW.k*1.35);
   $('#zOut').onclick=()=>zoomAt(box.clientWidth/2,box.clientHeight/2,VW.k/1.35);
   $('#zFit').onclick=()=>{fitVW();applyVW()};
+  const zr=$('#zRe');if(zr)zr.onclick=()=>{if(MV[mvKey()]){delete MV[mvKey()];saveMV()}renderMapa()};
   const pinch=()=>{const [a,b]=[...PT.values()];GS={mode:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,k0:VW.k,wx:((a.x+b.x)/2-VW.x)/VW.k,wy:((a.y+b.y)/2-VW.y)/VW.k,moved:true}};
-  const endDrag=()=>{if(GS&&GS.mode==='drag'){const P=MP.P[GS.node];setPos(GS.node,P.x,P.y);saveU()}};
+  const endDrag=()=>{if(GS&&GS.mode==='drag'){const P=MP.P[GS.node];if(MP.mode==='c'){setPos(GS.node,P.x,P.y);saveU()}else{const o=MV[mvKey()]||(MV[mvKey()]={});o[GS.node]=[Math.round(P.x),Math.round(P.y)];saveMV()}}};
   svg.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button>0)return;
     try{svg.setPointerCapture(e.pointerId)}catch(x){}
