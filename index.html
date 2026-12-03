@@ -299,6 +299,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div class="sheet" id="shNote"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="nT">Anotação</h2><span style="width:34px"></span></div><div class="sb"><textarea class="inp" id="nTx" rows="9" placeholder="Escreva sua anotação"></textarea><div style="display:flex;gap:10px;margin-top:12px"><button class="btn p" id="nSave">Salvar</button><button class="btn" id="nDel">Excluir</button></div></div></div>
 <div class="sheet" id="shCmp"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Comparar versões</h2><span style="width:34px"></span></div><div class="sb" id="shCmpB"></div></div>
 <div class="sheet" id="shMat"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="shMatT">Meu material</h2><span style="width:34px"></span></div><div class="sb" id="shMatB"></div></div>
+<div class="sheet" id="shEdP"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Editar plano</h2><span style="width:34px"></span></div><div class="sb" id="shEdPB"></div></div>
 <div class="sheet" id="shNew"><div class="sh"><button class="ib" data-close>&#10005;</button><h2>Novo plano</h2><span style="width:34px"></span></div><div class="sb" id="shNewB"></div></div>
 <div class="sheet" id="shLnk"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="lkT">Ligar versículo</h2><span style="width:34px"></span></div><div class="sb" id="shLnkB"></div></div>
 <div class="sheet" id="shEsb"><div class="sh"><button class="ib" data-close>&#10005;</button><h2 id="esT">Esboço</h2><span style="width:34px"></span></div><div class="sb" id="shEsbB"></div></div>
@@ -307,7 +308,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v17';
+const VER='v18';
 (()=>{const f=()=>document.documentElement.style.setProperty('--H',window.innerHeight+'px');f();addEventListener('resize',f);addEventListener('orientationchange',()=>setTimeout(f,200));addEventListener('pageshow',f)})();
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
@@ -420,7 +421,7 @@ function swipe(el,fn){
 swipe($('#read'),step);swipe($('#read2'),d=>stepB(d));
 
 /* ---------- folhas ---------- */
-const sheets={trm:'#shTrm',cv:'#shCv',lnk:'#shLnk',esb:'#shEsb',ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew'};
+const sheets={trm:'#shTrm',cv:'#shCv',lnk:'#shLnk',esb:'#shEsb',ref:'#shRef',ver:'#shVer',sea:'#shSea',note:'#shNote',cmp:'#shCmp',mat:'#shMat',newp:'#shNew',edp:'#shEdP'};
 function openSheet(k){$('#ov').classList.add('on');for(const s of Object.values(sheets))$(s).classList.remove('on');$(sheets[k]).classList.add('on')}
 function closeSheets(){$('#ov').classList.remove('on');for(const s of Object.values(sheets))$(s).classList.remove('on')}
 $('#ov').onclick=closeSheets;
@@ -852,12 +853,16 @@ function rdLab(r){const n=BOOKS[r.b][1],N=BOOKS[r.b][2];
   return n+' '+r.c1+(r.v1?':'+r.v1:'')+'-'+r.c2+(r.v2?':'+r.v2:'')}
 const rdGo=r=>go(r.b,r.c1,r.v1?[r.v1,r.c2===r.c1?r.v2:200]:null);
 const dayKs=(p,i)=>isS(p)?sDay(p,i).it.map(x=>x.k):dayChs(p,i);
-const dayChs=(p,i)=>p.chs.slice(Math.floor(i*p.chs.length/p.days),Math.floor((i+1)*p.chs.length/p.days));
+/* v18: plano editado depois de iniciado: p.rs={i,n}. Os n primeiros capítulos de p.chs são os já lidos na hora da edição (dias 0..i-1); os não lidos se dividem pelos dias i..days-1. p.rs=null = sem recálculo. */
+function dueN(p,i){const rs=p.rs;if(!rs)return Math.floor((i+1)*p.chs.length/p.days);
+  if(i<rs.i)return Math.floor((i+1)*rs.n/rs.i);
+  return rs.n+Math.floor((i-rs.i+1)*(p.chs.length-rs.n)/(p.days-rs.i))}
+const dayChs=(p,i)=>p.chs.slice(i>0?dueN(p,i-1):0,dueN(p,i));
 const doneSet=p=>new Set(p.log.map(x=>x[0]));
 const curDay=p=>todayN()-dnum(p.start);
 function pstat(p){
   if(isS(p)){let n=0;schOf(p).forEach(d=>n+=d.it.length);const ds=doneSet(p);let d=0;ds.forEach(k=>{if(itByKey(p,k))d++});return {n,d,pct:n?Math.floor(d*100/n):0}}
-  const n=p.chs.length,d=doneSet(p).size;return {n,d,pct:n?Math.floor(d*100/n):0}}
+  const n=p.chs.length,ds=doneSet(p),d=p.chs.filter(k=>ds.has(k)).length;return {n,d,pct:n?Math.floor(d*100/n):0}}
 function streak(p){
   const ds=new Set();p.log.forEach(x=>ds.add(ymd(new Date(x[1]))));
   const d=new Date();if(!ds.has(ymd(d)))d.setDate(d.getDate()-1);
@@ -867,12 +872,12 @@ function streak(p){
 function behind(p){
   const cd=curDay(p);if(cd<0)return [];
   if(isS(p)){const s=schOf(p),ds=doneSet(p),a=[];for(let i=0;i<=Math.min(cd,p.days-1,s.length-1);i++)s[i].it.forEach(x=>{if(!ds.has(x.k))a.push(x.k)});return a}
-  const upto=Math.floor((Math.min(cd,p.days-1)+1)*p.chs.length/p.days);
+  const upto=dueN(p,Math.min(cd,p.days-1));
   const ds=doneSet(p);return p.chs.slice(0,upto).filter(k=>!ds.has(k));
 }
 function createPlan(name,chs,days){
   days=Math.max(1,Math.min(days|0||1,chs.length));
-  const p={id:uid(),name,start:ymd(new Date()),days,chs,log:[]};
+  const p={id:uid(),name,start:ymd(new Date()),days,chs,log:[],rs:null};
   P.plans.push(p);saveP();return p;
 }
 function toggleCh(p,k){
@@ -969,15 +974,16 @@ function planDetail(p){
     return '<div class="pr"><div class="lb"><small>'+esc(dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}))+'</small>'+esc(chLab(by[d].slice().sort((a,b)=>a-b)))+'</div></div>';
   }).join(''):'<p class="msg">Nada marcado ainda.</p>';
   h+='</details>';
-  h+='<button class="btn" data-del="'+p.id+'" style="margin-top:18px">'+(pdel===p.id?'Toque de novo para excluir':'Excluir plano')+'</button>';
+  h+='<button class="btn" data-edit="'+p.id+'" style="margin-top:18px;margin-right:8px">Editar plano</button><button class="btn" data-del="'+p.id+'" style="margin-top:18px">'+(pdel===p.id?'Toque de novo para excluir':'Excluir plano')+'</button>';
   return h;
 }
 $('#pl').addEventListener('click',e=>{
-  const t=e.target.closest('[data-open],[data-ck],[data-go],[data-rd],[data-day],[data-new],[data-back],[data-del]');if(!t)return;
+  const t=e.target.closest('[data-open],[data-ck],[data-go],[data-rd],[data-day],[data-new],[data-back],[data-del],[data-edit]');if(!t)return;
   const D=t.dataset;
   if(D.open){pcur=D.open;pdel=null;renderPlans();$('#pl').scrollTop=0;return}
   if(D.back){pcur=null;pdel=null;renderPlans();return}
   if(D.new){newPlanSheet();return}
+  if(D.edit){const p=P.plans.find(x=>x.id===D.edit);if(p)editPlanSheet(p);return}
   if(D.rd){const [id,k]=D.rd.split('|');const p=P.plans.find(x=>x.id===id),it=p&&itByKey(p,+k);if(it){document.querySelector('.tab[data-t=bible]').click();rdGo(it.r)}return}
   if(D.go){const k=+D.go;document.querySelector('.tab[data-t=bible]').click();go(ckB(k),ckC(k));return}
   if(D.ck){const [id,k]=D.ck.split('|');const p=P.plans.find(x=>x.id===id);if(!p)return;toggleCh(p,+k);renderPlans();return}
@@ -995,6 +1001,56 @@ $('#pl').addEventListener('click',e=>{
     renderPlans();
   }
 });
+const pad2=n=>String(n).padStart(2,'0');
+const dstr=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate())};
+const dbr=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+function editPlanSheet(p){
+  const S=isS(p),cd=curDay(p),ds=doneSet(p),st=pstat(p),un=S?0:p.chs.filter(k=>!ds.has(k)).length;
+  const base=Math.max(dnum(p.start),todayN()),endCur=dnum(p.start)+p.days-1;
+  const L='<label class="msg" style="display:block;padding:8px 2px 4px">';
+  let h=L+'Nome</label><input class="inp" id="epN" maxlength="80" autocomplete="off">';
+  if(S){
+    h+=L+'Data de início</label><input class="inp" id="epS" type="date"><p class="msg" style="padding:6px 2px">O dia de hoje no plano é recalculado a partir desta data. As leituras já marcadas continuam marcadas.</p>';
+  }else if(!un){
+    h+='<p class="msg" style="padding:10px 2px">Todos os capítulos foram lidos. Só o nome pode ser editado.</p>';
+  }else{
+    h+='<p class="msg" style="padding:10px 2px 2px">Lidos '+st.d+' de '+st.n+'. Restam '+un+' capítulos.'+(cd>=1?' O que falta é redistribuído a partir de hoje; as leituras já marcadas continuam marcadas.':'')+'</p>'
+     +L+'Terminar em</label><input class="inp" id="epE" type="date" min="'+dstr(base)+'">'
+     +L+'Ou: capítulos por dia</label><input class="inp" id="epC" type="number" inputmode="decimal" min="1" step="1">'
+     +'<p class="msg" id="epI" style="padding:8px 2px"></p>'
+     +(cd>=1?'<label class="msg" style="display:flex;gap:8px;align-items:center;padding:4px 2px"><input type="checkbox" id="epR"'+(behind(p).length?' checked':'')+'> Recalcular o que falta a partir de hoje</label>':'');
+  }
+  h+='<p class="msg" id="epM" style="padding:2px;color:var(--err,#e07a6b)"></p><button class="btn p" id="epGo">Salvar</button>';
+  $('#shEdPB').innerHTML=h;openSheet('edp');
+  $('#epN').value=p.name;
+  if(S)$('#epS').value=p.start;
+  const dD=()=>{const e=$('#epE').value;if(!e)return 0;return dnum(e)-base+1};
+  const info=()=>{const d=dD();$('#epI').textContent=d>=1&&d<=un?un+' capítulos em '+d+' dia'+(d>1?'s':'')+': cerca de '+(Math.round(un/d*10)/10).toString().replace('.',',')+' por dia.':''};
+  if(!S&&un){
+    $('#epE').value=dstr(Math.max(endCur,base));
+    $('#epC').value=Math.max(1,Math.ceil(un/Math.max(1,dD())));
+    $('#epE').oninput=()=>{const d=dD();if(d>=1)$('#epC').value=Math.max(1,Math.ceil(un/d));info()};
+    $('#epC').oninput=()=>{const c=parseFloat($('#epC').value);if(c>0){$('#epE').value=dstr(base+Math.max(1,Math.ceil(un/c))-1)}info()};
+    info();
+  }
+  $('#epGo').onclick=()=>{
+    const nm=$('#epN').value.trim()||p.name,M=$('#epM');M.textContent='';
+    if(S){
+      const sv=$('#epS').value;if(!sv){M.textContent='Informe a data de início.';return}
+      p.name=nm;p.start=sv;
+    }else if(!un){p.name=nm}
+    else{
+      const d=dD();
+      if(!(d>=1)){M.textContent='A data final precisa ser hoje ou depois.';return}
+      if(d>un){M.textContent='Máximo de '+un+' dias para os '+un+' capítulos que faltam (1 capítulo por dia). Última data: '+dbr(dstr(base+un-1))+'.';return}
+      p.name=nm;
+      const nd=cd>=1?cd+d:d;
+      if(cd>=1){if(nd!==p.days||$('#epR').checked){const rd=p.chs.filter(k=>ds.has(k)),u=p.chs.filter(k=>!ds.has(k));p.chs=rd.concat(u);p.rs={i:cd,n:rd.length};p.days=nd}}
+      else{p.rs=null;p.days=d}
+    }
+    saveP();closeSheets();renderPlans();toast('Plano atualizado');
+  };
+}
 function newPlanSheet(){
   const opts=BOOKS.map((b,i)=>'<option value="'+i+'">'+esc(b[1])+'</option>').join('');
   $('#shNewB').innerHTML='<div class="grp">Modelos</div>'+TPL.map(t=>'<button class="row" data-tpl="'+t.id+'"><span>'+esc(t.nm)+'<small>'+esc(t.ds)+'</small></span></button>').join('')
@@ -1805,7 +1861,7 @@ $('#bkImpF').onchange=async e=>{
     if(i<0){P.plans.push(Object.assign({log:[]},p));n++;return}
     const cur=P.plans[i],m={};
     (cur.log||[]).concat(p.log||[]).forEach(x=>{if(!m[x[0]]||x[1]>m[x[0]][1])m[x[0]]=x});
-    P.plans[i]=Object.assign({},cur,p,{log:Object.values(m)});n++;
+    P.plans[i]=Object.assign({},cur,p,{log:Object.values(m),rs:p.rs||null});n++;
   });
   P.plans.sort((a,b)=>a.id<b.id?-1:1);
   saveU();saveP();refreshUI();
