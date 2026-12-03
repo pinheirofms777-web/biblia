@@ -105,6 +105,15 @@ textarea.inp{resize:none;font-family:inherit;line-height:1.5}
 .chips .btn.on{background:var(--ac);color:var(--acx);font-weight:600}
 .sw{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
 
+/* v19: mapa na tela dividida */
+#pB .mapa{display:none;padding:2px 8px calc(78px + var(--sab))}
+#pB #ndCard{bottom:8px;max-height:60%}
+#pB.mp .mapa{display:flex}
+#pB .mapa h1{display:none}
+#pB #mpSeg{flex-wrap:nowrap;overflow-x:auto;margin:0 0 2px;padding-bottom:2px}
+#pB #mpSeg .btn{flex:none}
+#pB #mpBody{margin-top:4px}
+#pB.mp #bVer2,#pB.mp #bRef2,#pB.mp #bLink,#pB.mp .pn,#pB.mp #read2{display:none!important}
 /* v3 */
 .panes{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
 .pane{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;overflow:hidden}
@@ -251,6 +260,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
       <button class="chip" id="bVer2"></button>
       <button class="chip ref" id="bRef2"></button>
       <span class="sp"></span>
+      <button class="ib" id="bMd" aria-label="Mostrar o mapa neste painel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="17" cy="19" r="2"/><path d="M10 10.5L6.5 7.3M14.8 11l3-3M13.5 14.3l2.5 3.2"/></svg></button>
       <button class="ib" id="bLink" aria-label="Acompanhar o painel de cima"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
       <button class="ib pn" id="prev2" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="ib pn" id="next2" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -308,7 +318,7 @@ html[data-th=az]{--bg:#1b2538;--bg2:#222e45;--bg3:#2d3b56;--tx:#e6e9f0;--tx2:#9a
 <div id="spin"><div id="spinT">Baixando...</div></div>
 
 <script>
-const VER='v18';
+const VER='v19';
 (()=>{const f=()=>document.documentElement.style.setProperty('--H',window.innerHeight+'px');f();addEventListener('resize',f);addEventListener('orientationchange',()=>setTimeout(f,200));addEventListener('pageshow',f)})();
 const BASE='https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/';
 const VERS=[
@@ -329,7 +339,7 @@ const vinfo=id=>VERS.find(v=>v.id===id);
 
 let st={ver:'nvi',book:42,ch:1,fs:20,ff:'ch'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('biblia.st')||'{}'))}catch(e){}
-const sp=st.sp=Object.assign({on:false,link:true,book:42,ch:1,ver:'arc',r:50},st.sp||{});
+const sp=st.sp=Object.assign({on:false,link:true,book:42,ch:1,ver:'arc',r:50,m:false},st.sp||{});
 const save=()=>{try{localStorage.setItem('biblia.st',JSON.stringify(st))}catch(e){}};
 
 /* ---------- armazenamento (IndexedDB) ---------- */
@@ -523,7 +533,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   const b=t.dataset.t==='bible';$('#prev').style.display=$('#next').style.display=b?'':'none';
   if(t.dataset.t==='voce')setList();
   if(t.dataset.t==='planos')renderPlans();
-  if(t.dataset.t==='mapa')renderMapa();
+  if(t.dataset.t==='mapa'){if(sp.m){sp.m=false;MP.vwOK=false;applySplit();if(sp.on)renderB();save()}renderMapa()}
 });
 const LSV=[1.5,1.72,1.95,2.2],WSV=['0px','.08em','.18em','.32em'],NLV=['Compacto','Normal','Amplo','Extra'],NWV=['Normal','Médio','Amplo','Extra'];
 const TH=[['br','Branco','#ffffff','#1b1b1b'],['ro','Rosa','#f6ebeb','#2b2222'],['cz','Cinza','#eceeed','#1f2423'],['cr','Creme','#fdf0e4','#3a2f26'],['gf','Grafite','#161515','#e8e6e3'],['az','Azul noite','#1b2538','#e6e9f0']];
@@ -770,7 +780,15 @@ function paintB(){
   if(!sp.on||!curVs2.length)return;
   $('#page2').innerHTML='<h1>'+esc(BOOKS[sp.book][1])+' '+sp.ch+'</h1><p>'+curVs2.map((t,i)=>verseHTML(t,i,sp,true)).join('')+'</p>';
 }
+/* v19: o mapa (bloco .mapa) é movido para o painel B da tela dividida quando sp.m; só existe uma cópia, então todo o código do mapa continua valendo */
+const mapaVis=()=>$('#v-mapa').classList.contains('on')||(!!sp.on&&!!sp.m&&$('#v-bible').classList.contains('on'));
+function mapaPlace(){
+  const m=document.querySelector('.mapa'),inB=!!(sp.on&&sp.m),host=inB?$('#pB'):$('#v-mapa');
+  if(m&&m.parentNode!==host)host.appendChild(m);
+  $('#pB').classList.toggle('mp',inB);$('#bMd').classList.toggle('on',inB);
+}
 function applySplit(){
+  mapaPlace();
   document.body.classList.toggle('split',!!sp.on);
   $('#bSplit').classList.toggle('on',!!sp.on);
   $('#pB').classList.toggle('lk',!!sp.link);
@@ -790,9 +808,13 @@ $('#bSplit').onclick=async()=>{
     sp.ver=o?o.id:st.ver;
   }else{curVs2=[]}
   sel.clear();wsel=null;refreshAct();paint();
-  applySplit();if(sp.on)renderB();save();
+  applySplit();if(sp.on)renderB();if(sp.on&&sp.m){MP.vwOK=false;renderMapa()}save();
 };
 $('#bClose').onclick=()=>{sp.on=false;curVs2=[];applySplit();save()};
+$('#bMd').onclick=()=>{
+  sp.m=!sp.m;MP.vwOK=false;MP.card=null;MP.linkFrom=null;
+  applySplit();if(sp.m)renderMapa();else renderB();save();
+};
 $('#bLink').onclick=()=>{
   sp.link=!sp.link;
   if(sp.link){sp.book=st.book;sp.ch=st.ch;renderB()}
@@ -1095,6 +1117,7 @@ $('#pbar').addEventListener('click',e=>{
 });
 
 applySplit();if(sp.on)renderB();
+setTimeout(()=>{if(sp.on&&sp.m)renderMapa()},0);
 
 /* ---------- v5: ligações entre versículos, esboços, grafo e mapa mental ---------- */
 const nid=(b,c,v)=>b+'.'+c+'.'+v;
@@ -1136,14 +1159,14 @@ async function lkSave(){
   else{U.links.push({id:uid(),a:[x.b,x.c,x.v],z:[r.i,r.ch,r.a],txt:tx,ts:Date.now()});toast('Ligado')}
   saveU();paint();
   $('#lkRef').value='';$('#lkTxt').value='';$('#lkPrev').textContent='';
-  lkListPaint();if($('#v-mapa').classList.contains('on'))renderMapa();
+  lkListPaint();if(mapaVis())renderMapa();
 }
 function lkListPaint(){
   const x=lkCtx,box=$('#lkList');if(!box||!x)return;
   const ls=lkOf(x.b,x.c,x.v);
   box.innerHTML=ls.length?ls.map(l=>{const o=sameV(l.a,x.b,x.c,x.v)?l.z:l.a;
     return '<div class="row"><span style="flex:1;min-width:0"><b>'+esc(refS(o[0],o[1],[o[2]]))+'</b>'+(l.txt?'<small>'+esc(l.txt)+'</small>':'')+'</span><span class="go"><button class="btn" data-lg="'+l.id+'">Abrir</button><button class="btn" data-lx="'+l.id+'">Desfazer</button></span></div>'}).join(''):'<p class="msg">Nenhuma ligação ainda.</p>';
-  box.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{U.links=U.links.filter(l=>l.id!==b.dataset.lx);saveU();paint();lkListPaint();if($('#v-mapa').classList.contains('on'))renderMapa()});
+  box.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{U.links=U.links.filter(l=>l.id!==b.dataset.lx);saveU();paint();lkListPaint();if(mapaVis())renderMapa()});
   box.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{const l=U.links.find(l=>l.id===b.dataset.lg),o=sameV(l.a,x.b,x.c,x.v)?l.z:l.a;closeSheets();document.querySelector('.tab[data-t=bible]').click();go(o[0],o[1],[o[2],o[2]])});
 }
 /* esboços */
@@ -1158,7 +1181,7 @@ function openEsb(id){
     +'<div style="display:flex;gap:8px;margin-top:16px"><button class="btn p" id="esSave" style="flex:1">Salvar</button><button class="btn" id="esDel"'+(ex?'':' style="display:none"')+'>Excluir</button></div>'+(ex?'<button class="btn" id="esTrm" style="margin-top:8px;width:100%">Levar para o Trama</button>':'');
   $('#esTi').value=ex?ex.title:'';$('#esTx').value=ex?ex.txt:'';
   $('#esAdd').onclick=esAddRef;$('#esSave').onclick=esSave;if($('#esTrm'))$('#esTrm').onclick=()=>tmFromSketch(esCtx.id);
-  $('#esDel').onclick=()=>{U.sketches=U.sketches.filter(s=>s.id!==esCtx.id);saveU();closeSheets();if($('#v-mapa').classList.contains('on'))renderMapa()};
+  $('#esDel').onclick=()=>{U.sketches=U.sketches.filter(s=>s.id!==esCtx.id);saveU();closeSheets();if(mapaVis())renderMapa()};
   esRefsPaint();openSheet('esb');
 }
 function esRefsPaint(){
@@ -1179,7 +1202,7 @@ function esSave(){
   if(!t&&!x&&!esCtx.refs.length){toast('Esboço vazio');return}
   if(esCtx.id){const s=U.sketches.find(s=>s.id===esCtx.id);s.title=t;s.txt=x;s.refs=esCtx.refs;s.ts=Date.now()}
   else U.sketches.push({id:uid(),title:t,txt:x,refs:esCtx.refs,ts:Date.now()});
-  saveU();closeSheets();if($('#v-mapa').classList.contains('on'))renderMapa();
+  saveU();closeSheets();if(mapaVis())renderMapa();
 }
 /* ---------- v6: Canvas, Graph View e mapa mental (pinça no estilo do Trama) ---------- */
 const ndv=k=>/^\d+\.\d+\.\d+$/.test(k);
@@ -1595,7 +1618,7 @@ function setSr(r){r=clampN(r,20,80);sp.r=r;const p=$('#panes');p.style.setProper
     const r=$('#panes').getBoundingClientRect(),row=matchMedia('(min-width:700px)').matches;
     setSr(((row?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height))*100);
   });
-  const end=()=>{if(on){on=false;save()}};
+  const end=()=>{if(on){on=false;save();if(sp.on&&sp.m&&MP.G){fitVW();applyVW()}}};
   d.addEventListener('pointerup',end);d.addEventListener('pointercancel',end);
 })();
 /* sem zoom da página (só o Canvas/Graph View/mapa mental dão zoom) */
@@ -1695,7 +1718,7 @@ function refreshUI(){
   planBar();
   if($('#v-planos').classList.contains('on'))renderPlans();
   if($('#v-voce').classList.contains('on'))setList();
-  if($('#v-mapa').classList.contains('on'))renderMapa();
+  if(mapaVis())renderMapa();
 }
 async function syncNow(){
   if(!SYN.cfg||!navigator.onLine)return;
@@ -1983,7 +2006,7 @@ function tmList(box,noFetch){box.className='lst';const L=(TMC&&TMC.maps)||[];
     +(L.length?L.map(m=>'<button class="row" data-tmv="'+esc(m.id)+'"><span style="min-width:0;flex:1"><b>'+esc(m.name||'Sem nome')+'</b><small>'+(m.up?'Alterado em '+new Date(m.up).toLocaleDateString('pt-BR'):'')+'</small></span><span class="go">ver</span></button>').join(''):(SYN.cfg?'<p class="msg">'+(TMC?'Nenhum mapa do Trama com versículo ainda. Use "Trama" ao selecionar versículos.':'Carregando...')+'</p>':''))
     +(TMC&&TMC.t?'<p class="msg" style="font-size:12px">Atualizado em '+new Date(TMC.t).toLocaleString('pt-BR')+(TM.err?' · '+esc(TM.err):'')+'</p>':'');
   box.querySelectorAll('[data-tmv]').forEach(b=>b.onclick=()=>tmView(b.dataset.tmv));
-  if(!noFetch)tmRefresh().then(ok=>{if(ok&&MP.mode==='t'&&$('#v-mapa').classList.contains('on'))tmList($('#mpBody'),true)})}
+  if(!noFetch)tmRefresh().then(ok=>{if(ok&&MP.mode==='t'&&mapaVis())tmList($('#mpBody'),true)})}
 let TMV=null;
 function tmView(id){const m=TMC&&TMC.maps.find(x=>x.id===id);if(!m)return;TMV=m;$('#tmTi').textContent=m.name||'';$('#tmOv').classList.add('on');
   const fr=$('#tmFr'),u=new URL('../trama/?embed=1',location.href).href;if(fr.dataset.ok&&fr.src===u)tmPost();else{fr.dataset.ok='';fr.src=u}}
@@ -1997,7 +2020,7 @@ function tmPostEdit(){const fr=$('#tmFr');if(fr.contentWindow)fr.contentWindow.p
 function tmLeave(cb){if(!TME){cb();return}const fr=$('#tmFr'),bk=$('#tmBack');if(bk.disabled)return;let done=0,t=0;
   const fin=ok=>{if(done)return;done=1;clearTimeout(t);window.removeEventListener('message',h);TME=0;bk.disabled=false;bk.textContent='Voltar';$('#tmEd').style.display='';fr.dataset.ok='';fr.src='about:blank';
     if(!ok)toast('Alteração guardada neste aparelho; sincroniza na próxima vez que você editar aqui');
-    tmRefresh().then(r=>{if(r&&MP.mode==='t'&&$('#v-mapa').classList.contains('on'))tmList($('#mpBody'),true)});cb()};
+    tmRefresh().then(r=>{if(r&&MP.mode==='t'&&mapaVis())tmList($('#mpBody'),true)});cb()};
   const h=e=>{if(e.origin===location.origin&&e.source===fr.contentWindow&&e.data&&e.data.t==='trama-done')fin(!!e.data.ok)};
   window.addEventListener('message',h);t=setTimeout(()=>fin(false),15000);bk.disabled=true;bk.textContent='Salvando...';
   if(fr.contentWindow)fr.contentWindow.postMessage({t:'trama-close'},location.origin);else fin(false)}
